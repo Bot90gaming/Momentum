@@ -1,7 +1,7 @@
 {
   "firestore": [
     {
-      "database": "ai-studio-android-momentum-dfcbf42a-9a4b-401e-9629-42cd148953e1",
+      "database": "(default)",
       "rules": "firestore.rules"
     }
   ],
