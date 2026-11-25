@@ -40,10 +40,23 @@ fun configureAppCheck(context: Context, intent: Intent?) {
                 Log.w(TAG, "No debug token found in Intent extra.")
             }
 
-            FirebaseAppCheck.getInstance().installAppCheckProviderFactory(
+            val appCheck = FirebaseAppCheck.getInstance()
+            appCheck.installAppCheckProviderFactory(
                 DebugAppCheckProviderFactory.getInstance()
             )
             Log.d(TAG, "DebugAppCheckProviderFactory installed.")
+            appCheck.getAppCheckToken(false)
+                .addOnSuccessListener { token ->
+                    Log.w(
+                        TAG,
+                        "Debug App Check token for ${FirebaseApp.getInstance().options.applicationId}: " +
+                            "${token.token}. Register this token in Firebase Console > App Check > Apps > Manage debug tokens. " +
+                            "Local token retrieval does not verify registration; requests fail until the token is registered."
+                    )
+                }
+                .addOnFailureListener { error ->
+                    Log.e(TAG, "Could not retrieve the active debug App Check token.", error)
+                }
         } else {
             val resId = context.resources.getIdentifier(
                 RECAPTCHA_SITE_KEY_RES,

@@ -11,6 +11,7 @@ import com.google.firebase.firestore.FieldValue
 import com.google.firebase.firestore.FirebaseFirestore
 import com.google.firebase.firestore.FirebaseFirestoreException
 import com.google.firebase.firestore.Query
+import com.google.firebase.firestore.SetOptions
 import com.google.firebase.firestore.snapshots
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.Flow
@@ -198,7 +199,6 @@ class MomentumRepository(
                 batch.update(userRef, updatePayload)
             }
 
-            val lbSnapshot = leaderboardRef.get().await()
             val lbPayload = mapOf(
                 "userId" to uid,
                 "displayName" to cleanName,
@@ -210,13 +210,7 @@ class MomentumRepository(
                 "completedGoalsCount" to (existingProfile?.completedGoalsCount ?: 0L),
                 "updatedAt" to FieldValue.serverTimestamp()
             ).filterValues { it != null }
-
-            if (lbSnapshot.exists()) {
-                val lbUpdate = lbPayload.toMutableMap().apply { remove("userId") }
-                batch.update(leaderboardRef, lbUpdate)
-            } else {
-                batch.set(leaderboardRef, lbPayload)
-            }
+            batch.set(leaderboardRef, lbPayload, SetOptions.merge())
 
             batch.commit().await()
             Result.success(Unit)
