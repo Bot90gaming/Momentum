@@ -1,0 +1,257 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // --- Shared Security Primitives ---
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidTimestamp(ts) {
+      return ts is timestamp && ts <= request.time;
+    }
+
+    // --- Entity Validation Blueprints ---
+    function isValidUserProfile(data) {
+      return data.userId is string && data.userId == request.auth.uid && data.userId.size() <= 128 &&
+             data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 60 &&
+             (!('photoUrl' in data) || data.photoUrl == null || (data.photoUrl is string && data.photoUrl.size() <= 500)) &&
+             data.interests is list && data.interests.size() <= 15 &&
+             (data.interests.size() == 0 || data.interests[0] is string) &&
+             data.totalXp is int && data.totalXp >= 0 && data.totalXp <= 10000000 &&
+             data.currentStreak is int && data.currentStreak >= 0 && data.currentStreak <= 3650 &&
+             data.longestStreak is int && data.longestStreak >= 0 && data.longestStreak <= 3650 &&
+             data.lastActiveDate is string && data.lastActiveDate.size() <= 16 &&
+             data.completedStepsCount is int && data.completedStepsCount >= 0 && data.completedStepsCount <= 1000000 &&
+             data.completedGoalsCount is int && data.completedGoalsCount >= 0 && data.completedGoalsCount <= 100000 &&
+             (!('darkMode' in data) || data.darkMode is bool);
+    }
+
+    function isValidGoal(data) {
+      return data.userId is string && data.userId == request.auth.uid && data.userId.size() <= 128 &&
+             data.title is string && data.title.size() >= 1 && data.title.size() <= 120 &&
+             data.description is string && data.description.size() <= 500 &&
+             data.interest is string && data.interest.size() >= 1 && data.interest.size() <= 50 &&
+             (!('targetDate' in data) || data.targetDate == null || (data.targetDate is string && data.targetDate.size() <= 20)) &&
+             data.steps is list && data.steps.size() <= 40 &&
+             (data.steps.size() == 0 || data.steps[0] is map) &&
+             data.completedSteps is int && data.completedSteps >= 0 && data.completedSteps <= 40 &&
+             data.totalSteps is int && data.totalSteps >= 0 && data.totalSteps <= 40 &&
+             data.completedSteps <= data.totalSteps &&
+             data.status is string && data.status in ['ACTIVE', 'COMPLETED'] &&
+             data.goalBonusAwarded is bool;
+    }
+
+    function isValidDailySuggestionBatch(data) {
+      return data.userId is string && data.userId == request.auth.uid && data.userId.size() <= 128 &&
+             data.dateKey is string && data.dateKey.size() >= 1 && data.dateKey.size() <= 20 &&
+             data.suggestions is list && data.suggestions.size() <= 10 &&
+             (data.suggestions.size() == 0 || data.suggestions[0] is map);
+    }
+
+    function isValidLeaderboardEntry(data) {
+      return data.userId is string && data.userId == request.auth.uid && data.userId.size() <= 128 &&
+             data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 60 &&
+             (!('photoUrl' in data) || data.photoUrl == null || (data.photoUrl is string && data.photoUrl.size() <= 500)) &&
+             data.primaryInterest is string && data.primaryInterest.size() <= 50 &&
+             data.totalXp is int && data.totalXp >= 0 && data.totalXp <= 10000000 &&
+             data.currentStreak is int && data.currentStreak >= 0 && data.currentStreak <= 3650 &&
+             data.completedStepsCount is int && data.completedStepsCount >= 0 && data.completedStepsCount <= 1000000 &&
+             data.completedGoalsCount is int && data.completedGoalsCount >= 0 && data.completedGoalsCount <= 100000;
+    }
+
+    // --- Collection: /users/{userId} ---
+    match /users/{userId} {
+      allow get: if isSignedIn() && isValidId(userId) && isOwner(userId);
+      allow list: if false;
+
+      allow create: if isSignedIn() &&
+                       isValidId(userId) &&
+                       isOwner(userId) &&
+                       incoming().keys().hasAll([
+                         'userId', 'displayName', 'interests', 'totalXp',
+                         'currentStreak', 'longestStreak', 'lastActiveDate',
+                         'completedStepsCount', 'completedGoalsCount',
+                         'createdAt', 'updatedAt'
+                       ]) &&
+                       incoming().keys().hasOnly([
+                         'userId', 'displayName', 'photoUrl', 'interests', 'totalXp',
+                         'currentStreak', 'longestStreak', 'lastActiveDate',
+                         'completedStepsCount', 'completedGoalsCount', 'darkMode',
+                         'createdAt', 'updatedAt'
+                       ]) &&
+                       isValidUserProfile(incoming()) &&
+                       isValidTimestamp(incoming().createdAt) &&
+                       isValidTimestamp(incoming().updatedAt);
+
+      allow update: if isSignedIn() &&
+                       isValidId(userId) &&
+                       isOwner(userId) &&
+                       isValidUserProfile(incoming()) &&
+                       incoming().userId == existing().userId &&
+                       incoming().createdAt == existing().createdAt &&
+                       isValidTimestamp(incoming().updatedAt) &&
+                       (
+                         // Action: Update profile / interests / preferences
+                         incoming().diff(existing()).affectedKeys().hasOnly([
+                           'displayName', 'photoUrl', 'interests', 'darkMode', 'updatedAt'
+                         ]) ||
+                         // Action: Sync XP, streak, and completion stats
+                         incoming().diff(existing()).affectedKeys().hasOnly([
+                           'totalXp', 'currentStreak', 'longestStreak', 'lastActiveDate',
+                           'completedStepsCount', 'completedGoalsCount', 'updatedAt'
+                         ]) ||
+                         // Action: Combined onboarding / full profile sync
+                         incoming().diff(existing()).affectedKeys().hasOnly([
+                           'displayName', 'photoUrl', 'interests', 'totalXp',
+                           'currentStreak', 'longestStreak', 'lastActiveDate',
+                           'completedStepsCount', 'completedGoalsCount', 'darkMode', 'updatedAt'
+                         ])
+                       );
+
+      allow delete: if isSignedIn() && isValidId(userId) && isOwner(userId);
+
+      // --- Subcollection: /users/{userId}/goals/{goalId} ---
+      match /goals/{goalId} {
+        allow get: if isSignedIn() && isValidId(userId) && isValidId(goalId) && isOwner(userId);
+        allow list: if isSignedIn() && isValidId(userId) && isOwner(userId);
+
+        allow create: if isSignedIn() &&
+                         isValidId(userId) &&
+                         isValidId(goalId) &&
+                         isOwner(userId) &&
+                         incoming().keys().hasAll([
+                           'userId', 'title', 'description', 'interest', 'steps',
+                           'completedSteps', 'totalSteps', 'status', 'goalBonusAwarded',
+                           'createdAt', 'updatedAt'
+                         ]) &&
+                         incoming().keys().hasOnly([
+                           'userId', 'title', 'description', 'interest', 'targetDate',
+                           'steps', 'completedSteps', 'totalSteps', 'status', 'goalBonusAwarded',
+                           'createdAt', 'updatedAt'
+                         ]) &&
+                         isValidGoal(incoming()) &&
+                         isValidTimestamp(incoming().createdAt) &&
+                         isValidTimestamp(incoming().updatedAt);
+
+        allow update: if isSignedIn() &&
+                         isValidId(userId) &&
+                         isValidId(goalId) &&
+                         isOwner(userId) &&
+                         isValidGoal(incoming()) &&
+                         incoming().userId == existing().userId &&
+                         incoming().createdAt == existing().createdAt &&
+                         isValidTimestamp(incoming().updatedAt) &&
+                         (
+                           // Action: Toggle or edit steps & progress
+                           incoming().diff(existing()).affectedKeys().hasOnly([
+                             'steps', 'completedSteps', 'totalSteps', 'status', 'goalBonusAwarded', 'updatedAt'
+                           ]) ||
+                           // Action: Edit goal details
+                           incoming().diff(existing()).affectedKeys().hasOnly([
+                             'title', 'description', 'interest', 'targetDate', 'steps',
+                             'completedSteps', 'totalSteps', 'status', 'goalBonusAwarded', 'updatedAt'
+                           ])
+                         );
+
+        allow delete: if isSignedIn() && isValidId(userId) && isValidId(goalId) && isOwner(userId);
+      }
+
+      // --- Subcollection: /users/{userId}/dailySuggestions/{dateKey} ---
+      match /dailySuggestions/{dateKey} {
+        allow get: if isSignedIn() && isValidId(userId) && isValidId(dateKey) && isOwner(userId);
+        allow list: if isSignedIn() && isValidId(userId) && isOwner(userId);
+
+        allow create: if isSignedIn() &&
+                         isValidId(userId) &&
+                         isValidId(dateKey) &&
+                         isOwner(userId) &&
+                         incoming().dateKey == dateKey &&
+                         incoming().keys().hasAll([
+                           'userId', 'dateKey', 'suggestions', 'createdAt', 'updatedAt'
+                         ]) &&
+                         incoming().keys().hasOnly([
+                           'userId', 'dateKey', 'suggestions', 'createdAt', 'updatedAt'
+                         ]) &&
+                         isValidDailySuggestionBatch(incoming()) &&
+                         isValidTimestamp(incoming().createdAt) &&
+                         isValidTimestamp(incoming().updatedAt);
+
+        allow update: if isSignedIn() &&
+                         isValidId(userId) &&
+                         isValidId(dateKey) &&
+                         isOwner(userId) &&
+                         isValidDailySuggestionBatch(incoming()) &&
+                         incoming().userId == existing().userId &&
+                         incoming().dateKey == existing().dateKey &&
+                         incoming().createdAt == existing().createdAt &&
+                         isValidTimestamp(incoming().updatedAt) &&
+                         incoming().diff(existing()).affectedKeys().hasOnly([
+                           'suggestions', 'updatedAt'
+                         ]);
+
+        allow delete: if isSignedIn() && isValidId(userId) && isValidId(dateKey) && isOwner(userId);
+      }
+    }
+
+    // --- Collection: /leaderboard/{userId} ---
+    // Public-to-authenticated competitive standings (no PII).
+    // Readable by signed-in users; writable strictly by the owning user.
+    match /leaderboard/{userId} {
+      allow get: if isSignedIn() && isValidId(userId);
+      allow list: if isSignedIn() && resource.data.totalXp >= 0;
+
+      allow create: if isSignedIn() &&
+                       isValidId(userId) &&
+                       isOwner(userId) &&
+                       incoming().keys().hasAll([
+                         'userId', 'displayName', 'primaryInterest', 'totalXp',
+                         'currentStreak', 'completedStepsCount', 'completedGoalsCount',
+                         'updatedAt'
+                       ]) &&
+                       incoming().keys().hasOnly([
+                         'userId', 'displayName', 'photoUrl', 'primaryInterest', 'totalXp',
+                         'currentStreak', 'completedStepsCount', 'completedGoalsCount',
+                         'updatedAt'
+                       ]) &&
+                       isValidLeaderboardEntry(incoming()) &&
+                       isValidTimestamp(incoming().updatedAt);
+
+      allow update: if isSignedIn() &&
+                       isValidId(userId) &&
+                       isOwner(userId) &&
+                       isValidLeaderboardEntry(incoming()) &&
+                       incoming().userId == existing().userId &&
+                       isValidTimestamp(incoming().updatedAt) &&
+                       incoming().diff(existing()).affectedKeys().hasOnly([
+                         'displayName', 'photoUrl', 'primaryInterest', 'totalXp',
+                         'currentStreak', 'completedStepsCount', 'completedGoalsCount',
+                         'updatedAt'
+                       ]);
+
+      allow delete: if isSignedIn() && isValidId(userId) && isOwner(userId);
+    }
+  }
+}

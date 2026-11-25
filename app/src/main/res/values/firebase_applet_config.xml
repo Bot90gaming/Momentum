@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8" standalone="no"?>
+<resources>
+    <string name="firestore_database_id" translatable="false">ai-studio-android-momentum-dfcbf42a-9a4b-401e-9629-42cd148953e1</string>
+    <string name="recaptcha_site_key" translatable="false">6LdbdC4uAAAAACGI_fLdlJ10sqwJqEU5XG4JkC11</string>
+</resources>

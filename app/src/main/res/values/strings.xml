@@ -1,0 +1,32 @@
+<resources>
+    <string name="app_name">Momentum</string>
+    <string name="auth_tagline">Plan with clarity. Build daily momentum.</string>
+    <string name="auth_subtitle">Turn your interests into structured goals, let AI break complex plans into editable steps, and climb the live XP leaderboard.</string>
+    <string name="auth_sign_in_google">Sign in with Google</string>
+    <string name="auth_signing_in">Signing in…</string>
+    <string name="onboarding_title">Choose your interests</string>
+    <string name="onboarding_subtitle">Select at least 2 areas to personalize your daily AI suggestions and goal plans.</string>
+    <string name="onboarding_continue">Start Momentum</string>
+    <string name="nav_today">Today</string>
+    <string name="nav_goals">Goals</string>
+    <string name="nav_leaderboard">Ranks</string>
+    <string name="nav_profile">Profile</string>
+    <string name="action_new_goal">New Goal</string>
+    <string name="action_ai_breakdown">Break Down with AI</string>
+    <string name="action_regenerate">Regenerate</string>
+    <string name="action_save_goal">Save Plan</string>
+    <string name="action_add_step">Add Step</string>
+    <string name="action_refresh">Refresh</string>
+    <string name="action_retry">Retry</string>
+    <string name="action_sign_out">Sign Out</string>
+    <string name="today_suggestions_title">Daily AI Suggestions</string>
+    <string name="today_priority_steps_title">Next Priority Steps</string>
+    <string name="goals_empty_title">No goals yet</string>
+    <string name="goals_empty_subtitle">Create a goal and let AI break it into manageable, editable steps.</string>
+    <string name="leaderboard_title">Leaderboard</string>
+    <string name="leaderboard_subtitle">Ranked by total XP from completed steps and daily streak bonuses.</string>
+    <string name="profile_title">Profile</string>
+    <string name="profile_interests_title">My Interests</string>
+    <string name="profile_appearance_title">Appearance</string>
+    <string name="profile_dark_mode">Monochrome Dark Mode</string>
+</resources>

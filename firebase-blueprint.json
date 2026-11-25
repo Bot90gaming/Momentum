@@ -1,0 +1,257 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Authenticated user's personal profile, selected interests, XP totals, and daily streak metrics.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Authenticated Firebase UID matching the document ID."
+        },
+        "displayName": {
+          "type": "string",
+          "description": "Public display name shown in profile and leaderboard."
+        },
+        "photoUrl": {
+          "type": "string",
+          "description": "Optional Google profile photo URL."
+        },
+        "interests": {
+          "type": "array",
+          "description": "Bounded list of selected user interest topics."
+        },
+        "totalXp": {
+          "type": "integer",
+          "description": "Cumulative XP earned from completed steps, goals, and streak bonuses."
+        },
+        "currentStreak": {
+          "type": "integer",
+          "description": "Current consecutive days with at least one completed step."
+        },
+        "longestStreak": {
+          "type": "integer",
+          "description": "Highest consecutive daily streak achieved."
+        },
+        "lastActiveDate": {
+          "type": "string",
+          "description": "ISO local date (YYYY-MM-DD) of the most recent step completion."
+        },
+        "completedStepsCount": {
+          "type": "integer",
+          "description": "Total completed subtasks across all goals."
+        },
+        "completedGoalsCount": {
+          "type": "integer",
+          "description": "Total goals with all subtasks completed."
+        },
+        "darkMode": {
+          "type": "boolean",
+          "description": "Optional user preference for monochrome dark mode."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp set via FieldValue.serverTimestamp() on creation."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp set via FieldValue.serverTimestamp() on every update."
+        }
+      },
+      "required": [
+        "userId",
+        "displayName",
+        "interests",
+        "totalXp",
+        "currentStreak",
+        "longestStreak",
+        "lastActiveDate",
+        "completedStepsCount",
+        "completedGoalsCount",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "GoalPlan": {
+      "title": "GoalPlan",
+      "description": "User-authored goal linked to an interest with editable AI-generated or manual subtasks.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Owner Firebase UID."
+        },
+        "title": {
+          "type": "string",
+          "description": "Goal title."
+        },
+        "description": {
+          "type": "string",
+          "description": "Optional goal details or motivation notes."
+        },
+        "interest": {
+          "type": "string",
+          "description": "Associated interest category."
+        },
+        "targetDate": {
+          "type": "string",
+          "description": "Optional target date string (YYYY-MM-DD)."
+        },
+        "steps": {
+          "type": "array",
+          "description": "Ordered list of subtask maps containing stepId, title, estimatedMinutes, xpValue, completed."
+        },
+        "completedSteps": {
+          "type": "integer",
+          "description": "Count of completed subtasks in this goal."
+        },
+        "totalSteps": {
+          "type": "integer",
+          "description": "Total number of subtasks in this goal."
+        },
+        "status": {
+          "type": "string",
+          "enum": ["ACTIVE", "COMPLETED"],
+          "description": "Current completion status of the goal."
+        },
+        "goalBonusAwarded": {
+          "type": "boolean",
+          "description": "Whether the one-time +100 XP goal completion bonus has been awarded."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp set via FieldValue.serverTimestamp()."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp set via FieldValue.serverTimestamp()."
+        }
+      },
+      "required": [
+        "userId",
+        "title",
+        "description",
+        "interest",
+        "steps",
+        "completedSteps",
+        "totalSteps",
+        "status",
+        "goalBonusAwarded",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "DailySuggestionBatch": {
+      "title": "DailySuggestionBatch",
+      "description": "Cached AI-generated personalized daily suggestions for a specific calendar date.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Owner Firebase UID."
+        },
+        "dateKey": {
+          "type": "string",
+          "description": "Calendar date key in YYYY-MM-DD format."
+        },
+        "suggestions": {
+          "type": "array",
+          "description": "Bounded list of suggestion maps with suggestionId, title, rationale, interest, estimatedMinutes, xpValue, accepted, dismissed."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp set via FieldValue.serverTimestamp()."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp set via FieldValue.serverTimestamp()."
+        }
+      },
+      "required": [
+        "userId",
+        "dateKey",
+        "suggestions",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "LeaderboardEntry": {
+      "title": "LeaderboardEntry",
+      "description": "Public competitive standing for an authenticated user without PII.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Firebase UID matching the document ID."
+        },
+        "displayName": {
+          "type": "string",
+          "description": "Display name shown on the leaderboard."
+        },
+        "photoUrl": {
+          "type": "string",
+          "description": "Optional public Google profile photo URL."
+        },
+        "primaryInterest": {
+          "type": "string",
+          "description": "User's highlighted primary interest."
+        },
+        "totalXp": {
+          "type": "integer",
+          "description": "Total XP used to rank users."
+        },
+        "currentStreak": {
+          "type": "integer",
+          "description": "Active consecutive daily streak."
+        },
+        "completedStepsCount": {
+          "type": "integer",
+          "description": "Total subtasks completed."
+        },
+        "completedGoalsCount": {
+          "type": "integer",
+          "description": "Total goals completed."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp set via FieldValue.serverTimestamp()."
+        }
+      },
+      "required": [
+        "userId",
+        "displayName",
+        "primaryInterest",
+        "totalXp",
+        "currentStreak",
+        "completedStepsCount",
+        "completedGoalsCount",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Private user profile, interests, and momentum statistics."
+    },
+    "/users/{userId}/goals/{goalId}": {
+      "schema": { "$ref": "#/entities/GoalPlan" },
+      "description": "User-owned goals and their structured editable subtasks."
+    },
+    "/users/{userId}/dailySuggestions/{dateKey}": {
+      "schema": { "$ref": "#/entities/DailySuggestionBatch" },
+      "description": "Daily personalized AI recommendations cached per calendar date."
+    },
+    "/leaderboard/{userId}": {
+      "schema": { "$ref": "#/entities/LeaderboardEntry" },
+      "description": "Shared XP and streak leaderboard readable by signed-in users and writable only by the owning user."
+    }
+  }
+}

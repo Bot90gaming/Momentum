@@ -1,0 +1,47 @@
+{
+  "project_info": {
+    "project_number": "324018879552",
+    "project_id": "com-bot90-myapplication-8d147",
+    "storage_bucket": "com-bot90-myapplication-8d147.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:324018879552:android:936a3f37921428e941f3a5",
+        "android_client_info": {
+          "package_name": "com.hosami.momentum"
+        }
+      },
+      "oauth_client": [
+        {
+          "client_id": "324018879552-q9l54nsct4qn5p0u7urcbv1jdo84a6pa.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.hosami.momentum",
+            "certificate_hash": "ab2b8cdbbe85c953866664524d60d6ce9cdd5bf8"
+          }
+        },
+        {
+          "client_id": "324018879552-dfilcbpjgd1864htj587j8cof7olqkbv.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
+      "api_key": [
+        {
+          "current_key": "AIzaSyChuZikcMJECmDv2m5xx6VnAgs7TIv58po"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": [
+            {
+              "client_id": "324018879552-dfilcbpjgd1864htj587j8cof7olqkbv.apps.googleusercontent.com",
+              "client_type": 3
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

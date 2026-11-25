@@ -1,0 +1,39 @@
+*.iml
+.gradle
+.kotlin
+/local.properties
+/.idea/caches
+/.idea/libraries
+/.idea/modules.xml
+/.idea/workspace.xml
+/.idea/navEditor.xml
+/.idea/assetWizardSettings.xml
+.DS_Store
+/build
+/captures
+.externalNativeBuild
+.cxx
+local.properties
+.env
+debug.keystore
+*-debug.log
+debug-token
+
+# Agent scaffolding & local state (never commit)
+.agent/
+.antigravity/
+.aistudio/
+.claude/
+.agentrc
+phone-screenshot.png
+
+# Build outputs (root and per-module)
+**/build/
+*.apk
+*.aab
+
+# Misc local
+*.jks
+*.keystore
+.kotlin/
+.DS_Store
