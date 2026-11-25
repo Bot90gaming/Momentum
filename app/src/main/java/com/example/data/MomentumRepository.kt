@@ -161,10 +161,7 @@ class MomentumRepository(
         return try {
             val uid = requireUserId()
             val cleanName = displayName.trim().ifBlank { "Momentum Member" }.take(60)
-            val cleanInterests = interests.map { it.trim().take(50) }
-                .filter { it.isNotEmpty() }
-                .distinct()
-                .take(15)
+            val cleanInterests = sanitizeInterests(interests)
             val cleanPhoto = photoUrl?.trim()?.takeIf { it.isNotEmpty() }?.take(500)
             val primaryInterest = cleanInterests.firstOrNull().orEmpty()
 
@@ -230,10 +227,7 @@ class MomentumRepository(
         val path = "users/$uidPreview"
         return try {
             val uid = requireUserId()
-            val cleanInterests = interests.map { it.trim().take(50) }
-                .filter { it.isNotEmpty() }
-                .distinct()
-                .take(15)
+            val cleanInterests = sanitizeInterests(interests)
             val primaryInterest = cleanInterests.firstOrNull().orEmpty()
 
             val batch = db.batch()
