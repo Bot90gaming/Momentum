@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.size
@@ -43,6 +44,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.example.R
@@ -63,29 +65,28 @@ fun OnboardingScreen(
     var customInput by remember { mutableStateOf("") }
 
     val allOptions = InterestCatalog.presets + customInterests
+    val defaultDisplayName = stringResource(R.string.onboarding_default_display_name)
 
     Box(
         modifier = Modifier
             .fillMaxSize()
             .background(MaterialTheme.colorScheme.background)
-            .safeDrawingPadding(),
+            .safeDrawingPadding()
+            .imePadding(),
         contentAlignment = Alignment.TopCenter
     ) {
         Column(
             modifier = Modifier
                 .fillMaxSize()
                 .widthIn(max = 600.dp)
-                .verticalScroll(rememberScrollState())
-                .padding(horizontal = 24.dp, vertical = 28.dp),
-            verticalArrangement = Arrangement.SpaceBetween
+                .padding(horizontal = 24.dp, vertical = 28.dp)
         ) {
-            Column {
-                Text(
-                    text = "STEP 01 / 01",
-                    style = MaterialTheme.typography.labelMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-                Spacer(modifier = Modifier.height(8.dp))
+            Column(
+                modifier = Modifier
+                    .weight(1f)
+                    .fillMaxWidth()
+                    .verticalScroll(rememberScrollState())
+            ) {
                 Text(
                     text = stringResource(R.string.onboarding_title),
                     style = MaterialTheme.typography.displayMedium,
@@ -103,7 +104,7 @@ fun OnboardingScreen(
                 OutlinedTextField(
                     value = displayName,
                     onValueChange = { displayName = it.take(60) },
-                    label = { Text("Display Name (for Leaderboard)") },
+                    label = { Text(stringResource(R.string.onboarding_display_name_label)) },
                     singleLine = true,
                     modifier = Modifier
                         .fillMaxWidth()
@@ -119,12 +120,16 @@ fun OnboardingScreen(
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Text(
-                        text = "INTEREST AREAS",
+                        text = stringResource(R.string.onboarding_interest_areas_label),
                         style = MaterialTheme.typography.labelMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                     Text(
-                        text = "${selectedInterests.size} selected",
+                        text = pluralStringResource(
+                            R.plurals.onboarding_interests_selected,
+                            selectedInterests.size,
+                            selectedInterests.size
+                        ),
                         style = MaterialTheme.typography.labelMedium,
                         color = MaterialTheme.colorScheme.onSurface
                     )
@@ -188,7 +193,7 @@ fun OnboardingScreen(
                     OutlinedTextField(
                         value = customInput,
                         onValueChange = { customInput = it.take(40) },
-                        label = { Text("Add custom interest") },
+                        label = { Text(stringResource(R.string.onboarding_custom_interest_label)) },
                         singleLine = true,
                         modifier = Modifier
                             .weight(1f)
@@ -215,7 +220,7 @@ fun OnboardingScreen(
                         ) {
                             Icon(
                                 imageVector = Icons.Rounded.Add,
-                                contentDescription = "Add custom interest"
+                                contentDescription = stringResource(R.string.onboarding_add_custom_interest_cd)
                             )
                         }
                     }
@@ -227,7 +232,7 @@ fun OnboardingScreen(
             Button(
                 onClick = {
                     onComplete(
-                        displayName.trim().ifBlank { "Momentum Member" },
+                        displayName.trim().ifBlank { defaultDisplayName },
                         selectedInterests.toList()
                     )
                 },
@@ -249,9 +254,14 @@ fun OnboardingScreen(
                         strokeWidth = 2.dp
                     )
                 } else {
+                    val remaining = 2 - selectedInterests.size
                     Text(
-                        text = if (selectedInterests.size < 2) {
-                            "Select ${2 - selectedInterests.size} more interest(s)"
+                        text = if (remaining > 0) {
+                            pluralStringResource(
+                                R.plurals.onboarding_select_more_interests,
+                                remaining,
+                                remaining
+                            )
                         } else {
                             stringResource(R.string.onboarding_continue)
                         },

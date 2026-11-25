@@ -7,6 +7,19 @@
     <string name="onboarding_title">Choose your interests</string>
     <string name="onboarding_subtitle">Select at least 2 areas to personalize your daily AI suggestions and goal plans.</string>
     <string name="onboarding_continue">Start Momentum</string>
+    <string name="onboarding_display_name_label">Display Name (for Leaderboard)</string>
+    <string name="onboarding_interest_areas_label">INTEREST AREAS</string>
+    <string name="onboarding_custom_interest_label">Add custom interest</string>
+    <string name="onboarding_add_custom_interest_cd">Add custom interest</string>
+    <string name="onboarding_default_display_name">Momentum Member</string>
+    <plurals name="onboarding_interests_selected">
+        <item quantity="one">%d selected</item>
+        <item quantity="other">%d selected</item>
+    </plurals>
+    <plurals name="onboarding_select_more_interests">
+        <item quantity="one">Select %d more interest</item>
+        <item quantity="other">Select %d more interests</item>
+    </plurals>
     <string name="nav_today">Today</string>
     <string name="nav_goals">Goals</string>
     <string name="nav_leaderboard">Ranks</string>
