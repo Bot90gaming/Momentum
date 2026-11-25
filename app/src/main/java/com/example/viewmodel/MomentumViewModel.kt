@@ -7,6 +7,7 @@ import com.example.data.AiBreakdownUiState
 import com.example.data.DailySuggestion
 import com.example.data.GoalPlan
 import com.example.data.GoalStep
+import com.example.data.sanitizeInterests
 import com.example.data.LeaderboardEntry
 import com.example.data.MomentumAiService
 import com.example.data.MomentumRepository
@@ -111,7 +112,8 @@ class MomentumViewModel(
         interests: List<String>,
         onSuccess: () -> Unit = {}
     ) {
-        if (interests.isEmpty()) {
+        val cleanInterests = sanitizeInterests(interests)
+        if (cleanInterests.isEmpty()) {
             emitToast("Select at least one interest to personalize Momentum.")
             return
         }
@@ -121,13 +123,13 @@ class MomentumViewModel(
             val result = repository.saveOnboardingProfile(
                 displayName = displayName,
                 photoUrl = photoUrl,
-                interests = interests,
+                interests = cleanInterests,
                 existingProfile = existing
             )
             _isSaving.value = false
             result.onSuccess {
                 onSuccess()
-                refreshDailySuggestions(interestsOverride = interests)
+                refreshDailySuggestions(interestsOverride = cleanInterests)
             }.onFailure { err ->
                 emitToast(err.localizedMessage ?: "Failed to save profile.")
             }
