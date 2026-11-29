@@ -37,3 +37,4 @@ phone-screenshot.png
 *.keystore
 .kotlin/
 .DS_Store
+.vscode/
