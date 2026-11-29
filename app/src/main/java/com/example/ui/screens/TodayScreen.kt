@@ -1,7 +1,6 @@
 package com.example.ui.screens
 
 import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -25,8 +24,6 @@ import androidx.compose.material.icons.outlined.Schedule
 import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.AddTask
 import androidx.compose.material.icons.rounded.Bolt
-import androidx.compose.material.icons.rounded.CheckCircle
-import androidx.compose.material.icons.rounded.RadioButtonUnchecked
 import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
@@ -41,9 +38,11 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
@@ -64,6 +63,7 @@ import com.example.ui.components.ErrorBannerCard
 import com.example.ui.components.InvertedHeroCard
 import com.example.ui.components.MetricPill
 import com.example.ui.components.MomentumProgressRing
+import kotlinx.coroutines.delay
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
@@ -119,7 +119,6 @@ fun TodayScreen(
                     PriorityStepItem(goal, step)
                 }
             }
-            .take(6)
     }
 
     val formattedDate = remember {
@@ -588,24 +587,91 @@ private fun PriorityStepCard(
         onClick = onOpenGoal,
         modifier = Modifier.fillMaxWidth()
     ) {
+        val durationMillis = step.estimatedMinutes.coerceIn(1L, 240L) * 60_000L
+        var timerDeadlineMillis by rememberSaveable(goal.id, step.stepId, durationMillis) {
+            mutableLongStateOf(0L)
+        }
+        val isStarted = timerDeadlineMillis > 0L
+        var remainingMillis by remember(timerDeadlineMillis, durationMillis) {
+            mutableLongStateOf(
+                if (isStarted) {
+                    (timerDeadlineMillis - System.currentTimeMillis()).coerceAtLeast(0L)
+                } else {
+                    durationMillis
+                }
+            )
+        }
+
+        LaunchedEffect(timerDeadlineMillis) {
+            if (!isStarted) {
+                remainingMillis = durationMillis
+                return@LaunchedEffect
+            }
+            while (true) {
+                val remaining = timerDeadlineMillis - System.currentTimeMillis()
+                remainingMillis = remaining.coerceAtLeast(0L)
+                if (remaining <= 0L) break
+                delay(1_000L)
+            }
+        }
+
         Row(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(12.dp),
             modifier = Modifier.fillMaxWidth()
         ) {
-            Box(
-                modifier = Modifier
-                    .size(48.dp)
-                    .clickable(onClick = onToggle)
-                    .testTag("today_step_checkbox_${step.stepId}"),
-                contentAlignment = Alignment.Center
+            Column(
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(4.dp)
             ) {
-                Icon(
-                    imageVector = if (step.completed) Icons.Rounded.CheckCircle else Icons.Rounded.RadioButtonUnchecked,
-                    contentDescription = if (step.completed) "Mark incomplete" else "Complete step",
-                    tint = if (step.completed) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.size(26.dp)
-                )
+                Button(
+                    onClick = {
+                        if (isStarted) {
+                            timerDeadlineMillis = 0L
+                            onToggle()
+                        } else {
+                            timerDeadlineMillis = System.currentTimeMillis() + durationMillis
+                        }
+                    },
+                    enabled = !step.completed,
+                    shape = MaterialTheme.shapes.small,
+                    contentPadding = PaddingValues(horizontal = 4.dp, vertical = 6.dp),
+                    modifier = Modifier
+                        .width(100.dp)
+                        .testTag(
+                            if (isStarted) "today_step_complete_${step.stepId}"
+                            else "today_step_start_${step.stepId}"
+                        )
+                ) {
+                    Text(
+                        text = if (isStarted) "Complete Step" else "Start Step",
+                        style = MaterialTheme.typography.labelSmall,
+                        maxLines = 1
+                    )
+                }
+                if (isStarted) {
+                    val remainingSeconds = remainingMillis / 1_000L
+                    val remainingMinutes = remainingSeconds / 60L
+                    val timerLabel = if (remainingMinutes >= 60L) {
+                        "%d:%02d:%02d".format(
+                            Locale.US,
+                            remainingMinutes / 60L,
+                            remainingMinutes % 60L,
+                            remainingSeconds % 60L
+                        )
+                    } else {
+                        "%02d:%02d".format(Locale.US, remainingMinutes, remainingSeconds % 60L)
+                    }
+                    MomentumProgressRing(
+                        progress = (remainingMillis.toFloat() / durationMillis).coerceIn(0f, 1f),
+                        size = 52.dp,
+                        strokeWidth = 4.dp,
+                        trackColor = MaterialTheme.colorScheme.surfaceVariant,
+                        indicatorColor = MaterialTheme.colorScheme.primary,
+                        centerLabel = timerLabel,
+                        modifier = Modifier.testTag("today_step_timer_${step.stepId}")
+                    )
+                }
             }
 
             Column(modifier = Modifier.weight(1f)) {

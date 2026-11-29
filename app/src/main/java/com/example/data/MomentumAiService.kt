@@ -12,7 +12,7 @@ import org.json.JSONObject
 import java.util.UUID
 
 private const val TAG = "MomentumAiService"
-private const val MODEL_NAME = "gemini-3.8-flash"
+private const val MODEL_NAME = "gemini-3.5-flash-lite"
 private const val AI_TIMEOUT_MS = 60_000L
 
 class MomentumAiService {

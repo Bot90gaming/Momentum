@@ -1,8 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <layer-list xmlns:android="http://schemas.android.com/apk/res/android">
     <item
-        android:width="66dp"
-        android:height="66dp"
-        android:drawable="@drawable/ic_momentum_logo_fg_1795441923399"
+        android:width="108dp"
+        android:height="108dp"
+        android:drawable="@drawable/ic_launcher_mark"
         android:gravity="center" />
 </layer-list>
