@@ -10,7 +10,6 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.togetherWith
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -119,6 +118,7 @@ private val NavigationEaseOut = CubicBezierEasing(0.16f, 1f, 0.3f, 1f)
 private val NavigationPillColor = Color(0xFF303030)
 private val NavigationIconColor = Color(0xFFF4F3EE)
 private val NavigationHomeColor = Color(0xFF747474)
+private val NavigationRingColor = Color(0xFF191B1D)
 
 private sealed interface AppDestination {
     data object Home : AppDestination
@@ -173,10 +173,10 @@ private fun MomentumNavigationBar(
             .fillMaxWidth()
             .navigationBarsPadding()
             .padding(bottom = 4.dp)
-            .height(88.dp)
+            .height(104.dp)
     ) {
         val selectorOffset by animateDpAsState(
-            targetValue = maxWidth * 0.94f / MainTab.entries.size *
+            targetValue = maxWidth * 0.96f / MainTab.entries.size *
                 (selectedTab.ordinal + 0.5f - MainTab.entries.size / 2f),
             animationSpec = tween(220, easing = NavigationEaseOut),
             label = "navigation_selector_position"
@@ -185,9 +185,9 @@ private fun MomentumNavigationBar(
         Surface(
             modifier = Modifier
                 .align(Alignment.BottomCenter)
-                .fillMaxWidth(0.94f)
-                .height(56.dp),
-            shape = RoundedCornerShape(28.dp),
+                .fillMaxWidth(0.96f)
+                .height(62.dp),
+            shape = RoundedCornerShape(31.dp),
             color = NavigationPillColor,
             contentColor = NavigationIconColor
         ) {}
@@ -195,19 +195,43 @@ private fun MomentumNavigationBar(
         Surface(
             modifier = Modifier
                 .align(Alignment.TopCenter)
+                .offset(x = selectorOffset, y = (-6).dp)
+                .size(88.dp),
+            shape = CircleShape,
+            color = MaterialTheme.colorScheme.background
+        ) {}
+
+        Surface(
+            modifier = Modifier
+                .align(Alignment.TopCenter)
+                .offset(x = selectorOffset, y = (-4).dp)
+                .size(82.dp),
+            shape = CircleShape,
+            color = NavigationRingColor,
+            contentColor = NavigationIconColor
+        ) {}
+
+        Surface(
+            modifier = Modifier
+                .align(Alignment.TopCenter)
                 .offset(x = selectorOffset)
-                .size(68.dp),
+                .size(74.dp)
+                .clickable { onTabSelected(selectedTab) }
+                .semantics {
+                    contentDescription = selectedTab.label
+                    role = Role.Tab
+                    selected = true
+                },
             shape = CircleShape,
             color = NavigationHomeColor,
-            contentColor = NavigationIconColor,
-            border = BorderStroke(4.dp, MaterialTheme.colorScheme.background)
+            contentColor = NavigationIconColor
         ) {}
 
         Row(
             modifier = Modifier
                 .align(Alignment.BottomCenter)
-                .fillMaxWidth(0.94f)
-                .height(56.dp),
+                .fillMaxWidth(0.96f)
+                .height(62.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
             MainTab.entries.forEach { tab ->
@@ -238,7 +262,7 @@ private fun NavigationTabIcon(
     selected: Boolean
 ) {
     val iconSize by animateDpAsState(
-        targetValue = if (selected) 24.dp else 22.dp,
+        targetValue = if (selected) 28.dp else 24.dp,
         animationSpec = tween(220, easing = NavigationEaseOut),
         label = "navigation_icon_size"
     )
@@ -247,11 +271,19 @@ private fun NavigationTabIcon(
         animationSpec = tween(220, easing = NavigationEaseOut),
         label = "navigation_icon_color"
     )
+    val iconOffset by animateDpAsState(
+        targetValue = if (selected) (-36).dp else 0.dp,
+        animationSpec = tween(220, easing = NavigationEaseOut),
+        label = "navigation_icon_position"
+    )
+
     Icon(
         imageVector = if (selected) tab.selectedIcon else tab.unselectedIcon,
         contentDescription = null,
         tint = iconColor,
-        modifier = Modifier.size(iconSize)
+        modifier = Modifier
+            .offset(y = iconOffset)
+            .size(iconSize)
     )
 }
 
