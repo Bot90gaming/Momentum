@@ -195,7 +195,7 @@ private fun MomentumNavigationBar(
             modifier = Modifier
                 .align(Alignment.TopCenter)
                 .offset(x = selectorOffset, y = (-1).dp)
-                .size(74.dp),
+                .size(90.dp),
             shape = CircleShape,
             color = MaterialTheme.colorScheme.background
         ) {}
