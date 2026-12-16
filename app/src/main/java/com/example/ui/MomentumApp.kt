@@ -194,7 +194,7 @@ private fun MomentumNavigationBar(
         Surface(
             modifier = Modifier
                 .align(Alignment.TopCenter)
-                .offset(x = selectorOffset, y = (-6).dp)
+                .offset(x = selectorOffset, y = (-1).dp)
                 .size(74.dp),
             shape = CircleShape,
             color = MaterialTheme.colorScheme.background
@@ -203,7 +203,7 @@ private fun MomentumNavigationBar(
         Surface(
             modifier = Modifier
                 .align(Alignment.TopCenter)
-                .offset(x = selectorOffset, y = (-6).dp)
+                .offset(x = selectorOffset, y = (-1).dp)
                 .size(74.dp)
                 .clickable { onTabSelected(selectedTab) }
                 .semantics {
@@ -261,7 +261,7 @@ private fun NavigationTabIcon(
         label = "navigation_icon_color"
     )
     val iconOffset by animateDpAsState(
-        targetValue = if (selected) (-42).dp else 0.dp,
+        targetValue = if (selected) (-37).dp else 0.dp,
         animationSpec = tween(220, easing = NavigationEaseOut),
         label = "navigation_icon_position"
     )
