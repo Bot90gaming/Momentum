@@ -168,84 +168,67 @@ private fun MomentumNavigationBar(
     selectedTab: MainTab,
     onTabSelected: (MainTab) -> Unit
 ) {
-    Box(
+    BoxWithConstraints(
         modifier = Modifier
             .fillMaxWidth()
             .navigationBarsPadding()
-            .padding(bottom = 8.dp)
-            .height(108.dp)
+            .padding(bottom = 4.dp)
+            .height(78.dp)
     ) {
+        val selectorOffset by animateDpAsState(
+            targetValue = maxWidth * 0.9f / MainTab.entries.size *
+                (selectedTab.ordinal + 0.5f - MainTab.entries.size / 2f),
+            animationSpec = tween(220, easing = NavigationEaseOut),
+            label = "navigation_selector_position"
+        )
+
         Surface(
             modifier = Modifier
                 .align(Alignment.BottomCenter)
                 .fillMaxWidth(0.9f)
-                .height(64.dp),
-            shape = RoundedCornerShape(32.dp),
+                .height(48.dp),
+            shape = RoundedCornerShape(24.dp),
             color = NavigationPillColor,
             contentColor = NavigationIconColor,
             shadowElevation = 8.dp
-        ) {
-            Row(
-                modifier = Modifier.fillMaxSize(),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                MainTab.entries.forEach { tab ->
-                    val isSelected = selectedTab == tab
-                    Box(
-                        modifier = Modifier
-                            .weight(1f)
-                            .fillMaxHeight()
-                            .then(
-                                if (tab == MainTab.TODAY) {
-                                    Modifier
-                                } else {
-                                    Modifier
-                                        .testTag(tab.testTag)
-                                        .semantics {
-                                            contentDescription = tab.label
-                                            role = Role.Tab
-                                            selected = isSelected
-                                        }
-                                }
-                            )
-                            .clickable { onTabSelected(tab) },
-                        contentAlignment = Alignment.Center
-                    ) {
-                        if (tab != MainTab.TODAY) {
-                            NavigationTabIcon(tab = tab, selected = isSelected)
-                        }
-                    }
-                }
-            }
-        }
+        ) {}
 
         Surface(
             modifier = Modifier
                 .align(Alignment.TopCenter)
-                .size(72.dp)
-                .testTag(MainTab.TODAY.testTag)
-                .semantics {
-                    contentDescription = MainTab.TODAY.label
-                    role = Role.Tab
-                    selected = selectedTab == MainTab.TODAY
-                }
-                .clickable { onTabSelected(MainTab.TODAY) },
+                .offset(x = selectorOffset)
+                .size(60.dp),
             shape = CircleShape,
             color = NavigationHomeColor,
             contentColor = NavigationIconColor,
-            border = BorderStroke(6.dp, MaterialTheme.colorScheme.background),
+            border = BorderStroke(4.dp, MaterialTheme.colorScheme.background),
             shadowElevation = 8.dp
+        ) {}
+
+        Row(
+            modifier = Modifier
+                .align(Alignment.BottomCenter)
+                .fillMaxWidth(0.9f)
+                .height(48.dp),
+            verticalAlignment = Alignment.CenterVertically
         ) {
-            Box(contentAlignment = Alignment.Center) {
-                Icon(
-                    imageVector = if (selectedTab == MainTab.TODAY) {
-                        MainTab.TODAY.selectedIcon
-                    } else {
-                        MainTab.TODAY.unselectedIcon
-                    },
-                    contentDescription = null,
-                    modifier = Modifier.size(28.dp)
-                )
+            MainTab.entries.forEach { tab ->
+                val isSelected = selectedTab == tab
+                Box(
+                    modifier = Modifier
+                        .weight(1f)
+                        .fillMaxHeight()
+                        .testTag(tab.testTag)
+                        .semantics {
+                            contentDescription = tab.label
+                            role = Role.Tab
+                            selected = isSelected
+                        }
+                        .clickable { onTabSelected(tab) },
+                    contentAlignment = Alignment.Center
+                ) {
+                    NavigationTabIcon(tab = tab, selected = isSelected)
+                }
             }
         }
     }
@@ -257,21 +240,28 @@ private fun NavigationTabIcon(
     selected: Boolean
 ) {
     val iconSize by animateDpAsState(
-        targetValue = if (selected) 27.dp else 23.dp,
-        animationSpec = tween(360, easing = NavigationEaseOut),
+        targetValue = if (selected) 24.dp else 22.dp,
+        animationSpec = tween(220, easing = NavigationEaseOut),
         label = "navigation_icon_size"
     )
     val iconColor by animateColorAsState(
         targetValue = NavigationIconColor.copy(alpha = if (selected) 1f else 0.66f),
-        animationSpec = tween(360, easing = NavigationEaseOut),
+        animationSpec = tween(220, easing = NavigationEaseOut),
         label = "navigation_icon_color"
+    )
+    val iconOffset by animateDpAsState(
+        targetValue = if (selected) (-25).dp else 0.dp,
+        animationSpec = tween(220, easing = NavigationEaseOut),
+        label = "navigation_icon_position"
     )
 
     Icon(
         imageVector = if (selected) tab.selectedIcon else tab.unselectedIcon,
         contentDescription = null,
         tint = iconColor,
-        modifier = Modifier.size(iconSize)
+        modifier = Modifier
+            .offset(y = iconOffset)
+            .size(iconSize)
     )
 }
 
