@@ -1,37 +1,47 @@
 package com.example.ui
 
 import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.animation.core.CubicBezierEasing
+import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.togetherWith
-import androidx.compose.animation.core.tween
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.EmojiEvents
 import androidx.compose.material.icons.filled.Flag
+import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.Settings
-import androidx.compose.material.icons.filled.Today
 import androidx.compose.material.icons.outlined.EmojiEvents
 import androidx.compose.material.icons.outlined.Flag
+import androidx.compose.material.icons.outlined.Home
 import androidx.compose.material.icons.outlined.Person
 import androidx.compose.material.icons.outlined.Settings
-import androidx.compose.material.icons.outlined.Today
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.NavigationBar
-import androidx.compose.material3.NavigationBarItem
-import androidx.compose.material3.NavigationBarItemDefaults
 import androidx.compose.material3.NavigationRail
 import androidx.compose.material3.NavigationRailItem
 import androidx.compose.material3.NavigationRailItemDefaults
@@ -48,12 +58,19 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.unit.dp
 import androidx.credentials.CredentialManager
 import androidx.lifecycle.ViewModelProvider.AndroidViewModelFactory.Companion.APPLICATION_KEY
@@ -91,12 +108,17 @@ private enum class MainTab(
     val unselectedIcon: ImageVector,
     val testTag: String
 ) {
-    TODAY("Today", Icons.Filled.Today, Icons.Outlined.Today, "nav_today"),
     GOALS("Goals", Icons.Filled.Flag, Icons.Outlined.Flag, "nav_goals"),
     LEADERBOARD("Ranks", Icons.Filled.EmojiEvents, Icons.Outlined.EmojiEvents, "nav_leaderboard"),
-    PROFILE("Profile", Icons.Filled.Person, Icons.Outlined.Person, "nav_profile"),
-    SETTINGS("Settings", Icons.Filled.Settings, Icons.Outlined.Settings, "nav_settings")
+    TODAY("Today", Icons.Filled.Home, Icons.Outlined.Home, "nav_today"),
+    SETTINGS("Settings", Icons.Filled.Settings, Icons.Outlined.Settings, "nav_settings"),
+    PROFILE("Profile", Icons.Filled.Person, Icons.Outlined.Person, "nav_profile")
 }
+
+private val NavigationEaseOut = CubicBezierEasing(0.16f, 1f, 0.3f, 1f)
+private val NavigationPillColor = Color(0xFF303030)
+private val NavigationIconColor = Color(0xFFF4F3EE)
+private val NavigationHomeColor = Color(0xFF747474)
 
 private sealed interface AppDestination {
     data object Home : AppDestination
@@ -114,8 +136,12 @@ fun MomentumAppRoot(
     AnimatedContent(
         targetState = user,
         transitionSpec = {
-            (fadeIn(tween(220)) + slideInHorizontally { it / 18 }) togetherWith
-                (fadeOut(tween(160)) + slideOutHorizontally { -it / 18 })
+            (fadeIn(tween(300, easing = NavigationEaseOut)) + slideInHorizontally(
+                tween(360, easing = NavigationEaseOut)
+            ) { it / 18 }) togetherWith
+                (fadeOut(tween(220, easing = NavigationEaseOut)) + slideOutHorizontally(
+                    tween(280, easing = NavigationEaseOut)
+                ) { -it / 18 })
         },
         label = "authentication_state"
     ) { targetUser ->
@@ -128,12 +154,125 @@ fun MomentumAppRoot(
                     AuthScreen(onAuthSuccess = {})
                 }
             }
+
         } else {
             key(targetUser.uid) {
                 MomentumAuthenticatedFlow(user = targetUser)
             }
         }
     }
+}
+
+@Composable
+private fun MomentumNavigationBar(
+    selectedTab: MainTab,
+    onTabSelected: (MainTab) -> Unit
+) {
+    Box(
+        modifier = Modifier
+            .fillMaxWidth()
+            .navigationBarsPadding()
+            .padding(bottom = 8.dp)
+            .height(108.dp)
+    ) {
+        Surface(
+            modifier = Modifier
+                .align(Alignment.BottomCenter)
+                .fillMaxWidth(0.9f)
+                .height(64.dp),
+            shape = RoundedCornerShape(32.dp),
+            color = NavigationPillColor,
+            contentColor = NavigationIconColor,
+            shadowElevation = 8.dp
+        ) {
+            Row(
+                modifier = Modifier.fillMaxSize(),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                MainTab.entries.forEach { tab ->
+                    val isSelected = selectedTab == tab
+                    Box(
+                        modifier = Modifier
+                            .weight(1f)
+                            .fillMaxHeight()
+                            .then(
+                                if (tab == MainTab.TODAY) {
+                                    Modifier
+                                } else {
+                                    Modifier
+                                        .testTag(tab.testTag)
+                                        .semantics {
+                                            contentDescription = tab.label
+                                            role = Role.Tab
+                                            selected = isSelected
+                                        }
+                                }
+                            )
+                            .clickable { onTabSelected(tab) },
+                        contentAlignment = Alignment.Center
+                    ) {
+                        if (tab != MainTab.TODAY) {
+                            NavigationTabIcon(tab = tab, selected = isSelected)
+                        }
+                    }
+                }
+            }
+        }
+
+        Surface(
+            modifier = Modifier
+                .align(Alignment.TopCenter)
+                .size(72.dp)
+                .testTag(MainTab.TODAY.testTag)
+                .semantics {
+                    contentDescription = MainTab.TODAY.label
+                    role = Role.Tab
+                    selected = selectedTab == MainTab.TODAY
+                }
+                .clickable { onTabSelected(MainTab.TODAY) },
+            shape = CircleShape,
+            color = NavigationHomeColor,
+            contentColor = NavigationIconColor,
+            border = BorderStroke(6.dp, MaterialTheme.colorScheme.background),
+            shadowElevation = 8.dp
+        ) {
+            Box(contentAlignment = Alignment.Center) {
+                Icon(
+                    imageVector = if (selectedTab == MainTab.TODAY) {
+                        MainTab.TODAY.selectedIcon
+                    } else {
+                        MainTab.TODAY.unselectedIcon
+                    },
+                    contentDescription = null,
+                    modifier = Modifier.size(28.dp)
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun NavigationTabIcon(
+    tab: MainTab,
+    selected: Boolean
+) {
+    val iconSize by animateDpAsState(
+        targetValue = if (selected) 27.dp else 23.dp,
+        animationSpec = tween(360, easing = NavigationEaseOut),
+        label = "navigation_icon_size"
+    )
+    val iconColor by animateColorAsState(
+        targetValue = NavigationIconColor.copy(alpha = if (selected) 1f else 0.66f),
+        animationSpec = tween(360, easing = NavigationEaseOut),
+        label = "navigation_icon_color"
+    )
+
+    Icon(
+        imageVector = if (selected) tab.selectedIcon else tab.unselectedIcon,
+        contentDescription = null,
+        tint = iconColor,
+        modifier = Modifier.size(iconSize)
+    )
 }
 
 @Composable
@@ -247,8 +386,12 @@ private fun MomentumAuthenticatedFlow(
                         AnimatedContent(
                             targetState = destination,
                             transitionSpec = {
-                                (fadeIn(tween(220)) + slideInHorizontally { it / 18 }) togetherWith
-                                    (fadeOut(tween(160)) + slideOutHorizontally { -it / 18 })
+                                (fadeIn(tween(300, easing = NavigationEaseOut)) + slideInHorizontally(
+                                    tween(360, easing = NavigationEaseOut)
+                                ) { it / 18 }) togetherWith
+                                    (fadeOut(tween(220, easing = NavigationEaseOut)) + slideOutHorizontally(
+                                        tween(280, easing = NavigationEaseOut)
+                                    ) { -it / 18 })
                             },
                             label = "app_destination"
                         ) { targetDestination ->
@@ -303,33 +446,10 @@ private fun MomentumAuthenticatedFlow(
                                     containerColor = MaterialTheme.colorScheme.background,
                                     bottomBar = {
                                         if (!useNavRail) {
-                                            NavigationBar(
-                                                containerColor = MaterialTheme.colorScheme.surface,
-                                                tonalElevation = 0.dp
-                                            ) {
-                                                MainTab.entries.forEach { tab ->
-                                                    val isSelected = selectedTab == tab
-                                                    NavigationBarItem(
-                                                        selected = isSelected,
-                                                        onClick = { selectedTab = tab },
-                                                        icon = {
-                                                            Icon(
-                                                                imageVector = if (isSelected) tab.selectedIcon else tab.unselectedIcon,
-                                                                contentDescription = tab.label
-                                                            )
-                                                        },
-                                                        label = { Text(tab.label) },
-                                                        colors = NavigationBarItemDefaults.colors(
-                                                            selectedIconColor = MaterialTheme.colorScheme.onPrimary,
-                                                            selectedTextColor = MaterialTheme.colorScheme.onSurface,
-                                                            indicatorColor = MaterialTheme.colorScheme.primary,
-                                                            unselectedIconColor = MaterialTheme.colorScheme.onSurfaceVariant,
-                                                            unselectedTextColor = MaterialTheme.colorScheme.onSurfaceVariant
-                                                        ),
-                                                        modifier = Modifier.testTag(tab.testTag)
-                                                    )
-                                                }
-                                            }
+                                            MomentumNavigationBar(
+                                                selectedTab = selectedTab,
+                                                onTabSelected = { selectedTab = it }
+                                            )
                                         }
                                     }
                                 ) { innerPadding ->
@@ -368,47 +488,68 @@ private fun MomentumAuthenticatedFlow(
                                             }
                                         }
 
+                                        val tabStateHolder = rememberSaveableStateHolder()
                                         Box(modifier = Modifier.weight(1f).fillMaxHeight()) {
-                                            when (selectedTab) {
-                                                MainTab.TODAY -> TodayScreen(
-                                                    profile = profile,
-                                                    goalsState = goalsState,
-                                                    suggestionsState = suggestionsState,
-                                                    aiSuggestionsLoading = aiSuggestionsLoading,
-                                                    aiSuggestionsError = aiSuggestionsError,
-                                                    onEnsureSuggestions = viewModel::ensureDailySuggestionsLoaded,
-                                                    onRefreshSuggestions = { viewModel.refreshDailySuggestions() },
-                                                    onAcceptSuggestionAsGoal = viewModel::acceptSuggestionAsGoal,
-                                                    onAttachSuggestionToGoal = viewModel::attachSuggestionToGoal,
-                                                    onDismissSuggestion = viewModel::dismissSuggestion,
-                                                    onToggleStep = viewModel::toggleStep,
-                                                    onOpenGoal = { id -> activeGoalId = id },
-                                                    onCreateGoalClick = { showCreateGoal = true }
-                                                )
-                                                MainTab.GOALS -> GoalsScreen(
-                                                    profile = profile,
-                                                    goalsState = goalsState,
-                                                    onOpenGoal = { id -> activeGoalId = id },
-                                                    onCreateGoalClick = { showCreateGoal = true }
-                                                )
-                                                MainTab.LEADERBOARD -> LeaderboardScreen(
-                                                    currentUserId = user.uid,
-                                                    leaderboardState = leaderboardState
-                                                )
-                                                MainTab.PROFILE -> ProfileScreen(
-                                                    profile = profile,
-                                                    isSaving = isSaving,
-                                                    onUpdateInterests = viewModel::updateInterests,
-                                                    onOpenSettings = { selectedTab = MainTab.SETTINGS }
-                                                )
-                                                MainTab.SETTINGS -> SettingsScreen(
-                                                    profile = profile,
-                                                    onToggleDarkMode = viewModel::toggleDarkMode,
-                                                    onSignOut = {
-                                                        signOutFromMomentum(credentialManager, scope)
-                                                    },
-                                                    onBack = { selectedTab = MainTab.PROFILE }
-                                                )
+                                            AnimatedContent(
+                                                targetState = selectedTab,
+                                                transitionSpec = {
+                                                    val direction = if (targetState.ordinal > initialState.ordinal) 1 else -1
+                                                    (slideInHorizontally(
+                                                        animationSpec = tween(420, easing = NavigationEaseOut)
+                                                    ) { direction * it / 4 } + fadeIn(
+                                                        animationSpec = tween(280, easing = NavigationEaseOut)
+                                                    )) togetherWith
+                                                        (slideOutHorizontally(
+                                                            animationSpec = tween(300, easing = NavigationEaseOut)
+                                                        ) { -direction * it / 4 } + fadeOut(
+                                                            animationSpec = tween(220, easing = NavigationEaseOut)
+                                                        ))
+                                                },
+                                                label = "main_tab"
+                                            ) { targetTab ->
+                                                tabStateHolder.SaveableStateProvider(targetTab.name) {
+                                                    when (targetTab) {
+                                                        MainTab.TODAY -> TodayScreen(
+                                                            profile = profile,
+                                                            goalsState = goalsState,
+                                                            suggestionsState = suggestionsState,
+                                                            aiSuggestionsLoading = aiSuggestionsLoading,
+                                                            aiSuggestionsError = aiSuggestionsError,
+                                                            onEnsureSuggestions = viewModel::ensureDailySuggestionsLoaded,
+                                                            onRefreshSuggestions = { viewModel.refreshDailySuggestions() },
+                                                            onAcceptSuggestionAsGoal = viewModel::acceptSuggestionAsGoal,
+                                                            onAttachSuggestionToGoal = viewModel::attachSuggestionToGoal,
+                                                            onDismissSuggestion = viewModel::dismissSuggestion,
+                                                            onToggleStep = viewModel::toggleStep,
+                                                            onOpenGoal = { id -> activeGoalId = id },
+                                                            onCreateGoalClick = { showCreateGoal = true }
+                                                        )
+                                                        MainTab.GOALS -> GoalsScreen(
+                                                            profile = profile,
+                                                            goalsState = goalsState,
+                                                            onOpenGoal = { id -> activeGoalId = id },
+                                                            onCreateGoalClick = { showCreateGoal = true }
+                                                        )
+                                                        MainTab.LEADERBOARD -> LeaderboardScreen(
+                                                            currentUserId = user.uid,
+                                                            leaderboardState = leaderboardState
+                                                        )
+                                                        MainTab.PROFILE -> ProfileScreen(
+                                                            profile = profile,
+                                                            isSaving = isSaving,
+                                                            onUpdateInterests = viewModel::updateInterests,
+                                                            onOpenSettings = { selectedTab = MainTab.SETTINGS }
+                                                        )
+                                                        MainTab.SETTINGS -> SettingsScreen(
+                                                            profile = profile,
+                                                            onToggleDarkMode = viewModel::toggleDarkMode,
+                                                            onSignOut = {
+                                                                signOutFromMomentum(credentialManager, scope)
+                                                            },
+                                                            onBack = { selectedTab = MainTab.PROFILE }
+                                                        )
+                                                    }
+                                                }
                                             }
                                         }
                                     }
