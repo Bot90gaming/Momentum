@@ -118,7 +118,6 @@ private val NavigationEaseOut = CubicBezierEasing(0.16f, 1f, 0.3f, 1f)
 private val NavigationPillColor = Color(0xFF303030)
 private val NavigationIconColor = Color(0xFFF4F3EE)
 private val NavigationHomeColor = Color(0xFF747474)
-private val NavigationRingColor = Color(0xFF191B1D)
 
 private sealed interface AppDestination {
     data object Home : AppDestination
@@ -172,7 +171,7 @@ private fun MomentumNavigationBar(
         modifier = Modifier
             .fillMaxWidth()
             .navigationBarsPadding()
-            .padding(bottom = 4.dp)
+            .padding(bottom = 16.dp)
             .height(104.dp)
     ) {
         val selectorOffset by animateDpAsState(
@@ -196,7 +195,7 @@ private fun MomentumNavigationBar(
             modifier = Modifier
                 .align(Alignment.TopCenter)
                 .offset(x = selectorOffset, y = (-6).dp)
-                .size(88.dp),
+                .size(74.dp),
             shape = CircleShape,
             color = MaterialTheme.colorScheme.background
         ) {}
@@ -204,17 +203,7 @@ private fun MomentumNavigationBar(
         Surface(
             modifier = Modifier
                 .align(Alignment.TopCenter)
-                .offset(x = selectorOffset, y = (-4).dp)
-                .size(82.dp),
-            shape = CircleShape,
-            color = NavigationRingColor,
-            contentColor = NavigationIconColor
-        ) {}
-
-        Surface(
-            modifier = Modifier
-                .align(Alignment.TopCenter)
-                .offset(x = selectorOffset)
+                .offset(x = selectorOffset, y = (-6).dp)
                 .size(74.dp)
                 .clickable { onTabSelected(selectedTab) }
                 .semantics {
