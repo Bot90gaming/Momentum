@@ -19,10 +19,12 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.EmojiEvents
 import androidx.compose.material.icons.filled.Flag
 import androidx.compose.material.icons.filled.Person
+import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.Today
 import androidx.compose.material.icons.outlined.EmojiEvents
 import androidx.compose.material.icons.outlined.Flag
 import androidx.compose.material.icons.outlined.Person
+import androidx.compose.material.icons.outlined.Settings
 import androidx.compose.material.icons.outlined.Today
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
@@ -92,13 +94,13 @@ private enum class MainTab(
     TODAY("Today", Icons.Filled.Today, Icons.Outlined.Today, "nav_today"),
     GOALS("Goals", Icons.Filled.Flag, Icons.Outlined.Flag, "nav_goals"),
     LEADERBOARD("Ranks", Icons.Filled.EmojiEvents, Icons.Outlined.EmojiEvents, "nav_leaderboard"),
-    PROFILE("Profile", Icons.Filled.Person, Icons.Outlined.Person, "nav_profile")
+    PROFILE("Profile", Icons.Filled.Person, Icons.Outlined.Person, "nav_profile"),
+    SETTINGS("Settings", Icons.Filled.Settings, Icons.Outlined.Settings, "nav_settings")
 }
 
 private sealed interface AppDestination {
     data object Home : AppDestination
     data object CreateGoal : AppDestination
-    data object Settings : AppDestination
     data class GoalDetail(val goalId: String) : AppDestination
 }
 
@@ -230,7 +232,6 @@ private fun MomentumAuthenticatedFlow(
                     } else {
                         var selectedTab by rememberSaveable { mutableStateOf(MainTab.TODAY) }
                         var showCreateGoal by rememberSaveable { mutableStateOf(false) }
-                        var showSettings by rememberSaveable { mutableStateOf(false) }
                         var activeGoalId by rememberSaveable { mutableStateOf<String?>(null) }
 
                         val goalsList = (goalsState as? UiState.Success)?.data ?: emptyList()
@@ -240,7 +241,6 @@ private fun MomentumAuthenticatedFlow(
                         val destination = when {
                             showCreateGoal -> AppDestination.CreateGoal
                             selectedGoal != null -> AppDestination.GoalDetail(selectedGoal.id)
-                            showSettings -> AppDestination.Settings
                             else -> AppDestination.Home
                         }
 
@@ -274,14 +274,6 @@ private fun MomentumAuthenticatedFlow(
                                         )
                                     },
                                     onBack = { showCreateGoal = false }
-                                )
-                                AppDestination.Settings -> SettingsScreen(
-                                    profile = profile,
-                                    onToggleDarkMode = viewModel::toggleDarkMode,
-                                    onSignOut = {
-                                        signOutFromMomentum(credentialManager, scope)
-                                    },
-                                    onBack = { showSettings = false }
                                 )
                                 is AppDestination.GoalDetail -> {
                                     val goal = goalsList.firstOrNull { it.id == targetDestination.goalId }
@@ -377,15 +369,7 @@ private fun MomentumAuthenticatedFlow(
                                         }
 
                                         Box(modifier = Modifier.weight(1f).fillMaxHeight()) {
-                                            AnimatedContent(
-                                                targetState = selectedTab,
-                                                transitionSpec = {
-                                                    (fadeIn(tween(180)) + slideInHorizontally { it / 24 }) togetherWith
-                                                        (fadeOut(tween(140)) + slideOutHorizontally { -it / 24 })
-                                                },
-                                                label = "main_tab"
-                                            ) { targetTab ->
-                                            when (targetTab) {
+                                            when (selectedTab) {
                                                 MainTab.TODAY -> TodayScreen(
                                                     profile = profile,
                                                     goalsState = goalsState,
@@ -415,9 +399,16 @@ private fun MomentumAuthenticatedFlow(
                                                     profile = profile,
                                                     isSaving = isSaving,
                                                     onUpdateInterests = viewModel::updateInterests,
-                                                    onOpenSettings = { showSettings = true }
+                                                    onOpenSettings = { selectedTab = MainTab.SETTINGS }
                                                 )
-                                            }
+                                                MainTab.SETTINGS -> SettingsScreen(
+                                                    profile = profile,
+                                                    onToggleDarkMode = viewModel::toggleDarkMode,
+                                                    onSignOut = {
+                                                        signOutFromMomentum(credentialManager, scope)
+                                                    },
+                                                    onBack = { selectedTab = MainTab.PROFILE }
+                                                )
                                             }
                                         }
                                     }
