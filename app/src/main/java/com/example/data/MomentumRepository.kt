@@ -292,6 +292,56 @@ class MomentumRepository(
         }
     }
 
+    suspend fun expireMissedStreak(): Result<Unit> {
+        val uidPreview = auth.currentUser?.uid ?: "unauthenticated"
+        val path = "users/$uidPreview"
+        return try {
+            val uid = requireUserId()
+            val userRef = db.collection("users").document(uid)
+            val leaderboardRef = db.collection("leaderboard").document(uid)
+            val today = todayDateKey()
+            val yesterday = yesterdayDateKey()
+
+            db.runTransaction { transaction ->
+                val profile = transaction.get(userRef)
+                    .toObject(UserProfile::class.java)
+                    ?: throw IllegalStateException("User profile no longer exists.")
+                val leaderboardSnapshot = transaction.get(leaderboardRef)
+                val activeStreak = currentStreakForDate(
+                    currentStreak = profile.currentStreak,
+                    lastActiveDate = profile.lastActiveDate,
+                    today = today,
+                    yesterday = yesterday
+                )
+
+                if (activeStreak != profile.currentStreak) {
+                    transaction.update(
+                        userRef,
+                        mapOf(
+                            "currentStreak" to activeStreak,
+                            "updatedAt" to FieldValue.serverTimestamp()
+                        )
+                    )
+                    if (leaderboardSnapshot.exists()) {
+                        transaction.update(
+                            leaderboardRef,
+                            mapOf(
+                                "currentStreak" to activeStreak,
+                                "updatedAt" to FieldValue.serverTimestamp()
+                            )
+                        )
+                    }
+                }
+            }.await()
+            Result.success(Unit)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            handleFirestoreError(e, OperationType.UPDATE, path)
+            Result.failure(e)
+        }
+    }
+
     suspend fun createGoal(
         title: String,
         description: String,
@@ -361,9 +411,25 @@ class MomentumRepository(
                 GoalStatus.ACTIVE.name
             }
 
-            db.collection("users").document(uid)
-                .collection("goals").document(goal.id)
-                .update(
+            val userRef = db.collection("users").document(uid)
+            val goalRef = userRef.collection("goals").document(goal.id)
+            val leaderboardRef = db.collection("leaderboard").document(uid)
+
+            db.runTransaction { transaction ->
+                val storedGoal = transaction.get(goalRef)
+                    .toObject(GoalPlan::class.java)
+                    ?: throw IllegalStateException("Goal no longer exists.")
+                val profile = transaction.get(userRef)
+                    .toObject(UserProfile::class.java)
+                    ?: throw IllegalStateException("User profile no longer exists.")
+                val leaderboardSnapshot = transaction.get(leaderboardRef)
+                val delta = completedStepDelta(storedGoal.steps, cleanSteps)
+                val totalXp = (profile.totalXp + delta.xp).coerceAtLeast(0L)
+                val completedStepsCount =
+                    (profile.completedStepsCount + delta.count).coerceAtLeast(0L)
+
+                transaction.update(
+                    goalRef,
                     mapOf(
                         "steps" to cleanSteps.map { it.toFirestoreMap() },
                         "completedSteps" to completedCount,
@@ -371,7 +437,26 @@ class MomentumRepository(
                         "status" to status,
                         "updatedAt" to FieldValue.serverTimestamp()
                     )
-                ).await()
+                )
+                transaction.update(
+                    userRef,
+                    mapOf(
+                        "totalXp" to totalXp,
+                        "completedStepsCount" to completedStepsCount,
+                        "updatedAt" to FieldValue.serverTimestamp()
+                    )
+                )
+                if (leaderboardSnapshot.exists()) {
+                    transaction.update(
+                        leaderboardRef,
+                        mapOf(
+                            "totalXp" to totalXp,
+                            "completedStepsCount" to completedStepsCount,
+                            "updatedAt" to FieldValue.serverTimestamp()
+                        )
+                    )
+                }
+            }.await()
             Result.success(Unit)
         } catch (e: CancellationException) {
             throw e

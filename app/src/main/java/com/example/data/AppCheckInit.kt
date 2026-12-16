@@ -46,13 +46,8 @@ fun configureAppCheck(context: Context, intent: Intent?) {
             )
             Log.d(TAG, "DebugAppCheckProviderFactory installed.")
             appCheck.getAppCheckToken(false)
-                .addOnSuccessListener { token ->
-                    Log.w(
-                        TAG,
-                        "Debug App Check token for ${FirebaseApp.getInstance().options.applicationId}: " +
-                            "${token.token}. Register this token in Firebase Console > App Check > Apps > Manage debug tokens. " +
-                            "Local token retrieval does not verify registration; requests fail until the token is registered."
-                    )
+                .addOnSuccessListener {
+                    Log.d(TAG, "App Check token retrieved successfully.")
                 }
                 .addOnFailureListener { error ->
                     Log.e(TAG, "Could not retrieve the active debug App Check token.", error)

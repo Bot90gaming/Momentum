@@ -1,6 +1,7 @@
 package com.example.ui.screens
 
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -18,8 +19,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.rounded.Logout
-import androidx.compose.material.icons.outlined.DarkMode
 import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material3.Button
@@ -32,7 +31,6 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
-import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -53,14 +51,13 @@ import com.example.ui.components.ArchitecturalCard
 import com.example.ui.components.MonochromeAvatar
 import com.example.ui.components.MonochromeProgressBar
 
-@OptIn(ExperimentalLayoutApi::class)
+@OptIn(ExperimentalFoundationApi::class, ExperimentalLayoutApi::class)
 @Composable
 fun ProfileScreen(
     profile: UserProfile,
     isSaving: Boolean,
     onUpdateInterests: (List<String>) -> Unit,
-    onToggleDarkMode: (Boolean) -> Unit,
-    onSignOut: () -> Unit
+    onOpenSettings: () -> Unit
 ) {
     val editableInterests = remember(profile.interests) {
         mutableStateListOf<String>().apply { addAll(profile.interests) }
@@ -83,24 +80,39 @@ fun ProfileScreen(
             verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
             item(key = "profile_header") {
-                Column {
-                    Text(
-                        text = "MEMBER DOSSIER",
-                        style = MaterialTheme.typography.labelSmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                    Spacer(modifier = Modifier.height(2.dp))
-                    Text(
-                        text = stringResource(R.string.profile_title),
-                        style = MaterialTheme.typography.headlineLarge,
-                        color = MaterialTheme.colorScheme.onBackground
-                    )
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .animateItem(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.Bottom
+                ) {
+                    Column {
+                        Text(
+                            text = "MEMBER DOSSIER",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                        Spacer(modifier = Modifier.height(2.dp))
+                        Text(
+                            text = stringResource(R.string.profile_title),
+                            style = MaterialTheme.typography.headlineLarge,
+                            color = MaterialTheme.colorScheme.onBackground
+                        )
+                    }
+                    OutlinedButton(
+                        onClick = onOpenSettings,
+                        shape = MaterialTheme.shapes.small,
+                        modifier = Modifier.testTag("open_settings_button")
+                    ) {
+                        Text(stringResource(R.string.action_settings))
+                    }
                 }
             }
 
             // User Identity & Level Card
             item(key = "identity_card") {
-                ArchitecturalCard(modifier = Modifier.fillMaxWidth()) {
+                ArchitecturalCard(modifier = Modifier.fillMaxWidth().animateItem()) {
                     Row(
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(14.dp),
@@ -130,7 +142,10 @@ fun ProfileScreen(
 
             // 2x2 Architectural Metrics Grid
             item(key = "stats_grid") {
-                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                Column(
+                    modifier = Modifier.animateItem(),
+                    verticalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
                     Row(
                         horizontalArrangement = Arrangement.spacedBy(10.dp),
                         modifier = Modifier.fillMaxWidth()
@@ -166,7 +181,7 @@ fun ProfileScreen(
 
             // Editable Interests Card
             item(key = "interests_editor") {
-                ArchitecturalCard(modifier = Modifier.fillMaxWidth()) {
+                ArchitecturalCard(modifier = Modifier.fillMaxWidth().animateItem()) {
                     Text(
                         text = stringResource(R.string.profile_interests_title),
                         style = MaterialTheme.typography.titleLarge
@@ -273,66 +288,6 @@ fun ProfileScreen(
                 }
             }
 
-            // Appearance Toggle
-            item(key = "appearance_card") {
-                ArchitecturalCard(modifier = Modifier.fillMaxWidth()) {
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(12.dp),
-                            modifier = Modifier.weight(1f)
-                        ) {
-                            Icon(
-                                imageVector = Icons.Outlined.DarkMode,
-                                contentDescription = null,
-                                modifier = Modifier.size(22.dp)
-                            )
-                            Column {
-                                Text(
-                                    text = stringResource(R.string.profile_dark_mode),
-                                    style = MaterialTheme.typography.titleMedium
-                                )
-                                Text(
-                                    text = "Invert the architectural neutral palette",
-                                    style = MaterialTheme.typography.bodySmall,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                                )
-                            }
-                        }
-                        Switch(
-                            checked = profile.darkMode,
-                            onCheckedChange = onToggleDarkMode,
-                            modifier = Modifier.testTag("dark_mode_switch")
-                        )
-                    }
-                }
-            }
-
-            // Sign Out Action
-            item(key = "sign_out_card") {
-                OutlinedButton(
-                    onClick = onSignOut,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(52.dp)
-                        .testTag("sign_out_button"),
-                    shape = MaterialTheme.shapes.medium,
-                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline)
-                ) {
-                    Icon(
-                        imageVector = Icons.AutoMirrored.Rounded.Logout,
-                        contentDescription = null,
-                        modifier = Modifier.size(18.dp)
-                    )
-                    Spacer(modifier = Modifier.width(8.dp))
-                    Text(stringResource(R.string.action_sign_out))
-                }
-                Spacer(modifier = Modifier.height(24.dp))
-            }
         }
     }
 }

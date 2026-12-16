@@ -2,6 +2,7 @@ package com.example.ui.screens
 
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -61,7 +62,7 @@ import com.example.ui.components.ArchitecturalCard
 import com.example.ui.components.ErrorBannerCard
 import com.example.ui.components.MetricPill
 
-@OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
+@OptIn(ExperimentalFoundationApi::class, ExperimentalLayoutApi::class, ExperimentalMaterial3Api::class)
 @Composable
 fun CreateGoalScreen(
     userInterests: List<String>,
@@ -323,25 +324,27 @@ fun CreateGoalScreen(
                 }
 
                 itemsIndexed(editableSteps, key = { _, step -> step.stepId }) { index, step ->
-                    EditableStepDraftCard(
-                        index = index,
-                        totalCount = editableSteps.size,
-                        step = step,
-                        onUpdate = { updated -> editableSteps[index] = updated },
-                        onMoveUp = {
-                            if (index > 0) {
-                                val item = editableSteps.removeAt(index)
-                                editableSteps.add(index - 1, item)
-                            }
-                        },
-                        onMoveDown = {
-                            if (index < editableSteps.lastIndex) {
-                                val item = editableSteps.removeAt(index)
-                                editableSteps.add(index + 1, item)
-                            }
-                        },
-                        onDelete = { editableSteps.removeAt(index) }
-                    )
+                    Box(modifier = Modifier.animateItem()) {
+                        EditableStepDraftCard(
+                            index = index,
+                            totalCount = editableSteps.size,
+                            step = step,
+                            onUpdate = { updated -> editableSteps[index] = updated },
+                            onMoveUp = {
+                                if (index > 0) {
+                                    val item = editableSteps.removeAt(index)
+                                    editableSteps.add(index - 1, item)
+                                }
+                            },
+                            onMoveDown = {
+                                if (index < editableSteps.lastIndex) {
+                                    val item = editableSteps.removeAt(index)
+                                    editableSteps.add(index + 1, item)
+                                }
+                            },
+                            onDelete = { editableSteps.removeAt(index) }
+                        )
+                    }
                 }
 
                 item(key = "save_button") {

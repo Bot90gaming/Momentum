@@ -1,6 +1,7 @@
 package com.example.ui.screens
 
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -48,6 +49,7 @@ import com.example.ui.components.MetricPill
 import com.example.ui.components.MonochromeAvatar
 
 @Composable
+@OptIn(ExperimentalFoundationApi::class)
 fun LeaderboardScreen(
     currentUserId: String,
     leaderboardState: UiState<List<LeaderboardEntry>>
@@ -200,11 +202,13 @@ fun LeaderboardScreen(
                         }
 
                         itemsIndexed(entries, key = { _, entry -> entry.userId }) { index, entry ->
-                            LeaderboardRowCard(
-                                rank = index + 1,
-                                entry = entry,
-                                isCurrentUser = entry.userId == currentUserId
-                            )
+                            Box(modifier = Modifier.animateItem()) {
+                                LeaderboardRowCard(
+                                    rank = index + 1,
+                                    entry = entry,
+                                    isCurrentUser = entry.userId == currentUserId
+                                )
+                            }
                         }
                     }
 

@@ -1,6 +1,7 @@
 package com.example.ui.screens
 
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -53,6 +54,7 @@ import com.example.ui.components.MetricPill
 import com.example.ui.components.MonochromeProgressBar
 
 @Composable
+@OptIn(ExperimentalFoundationApi::class)
 fun GoalsScreen(
     profile: UserProfile,
     goalsState: UiState<List<GoalPlan>>,
@@ -135,24 +137,26 @@ fun GoalsScreen(
                 ) {
                     items(filterOptions, key = { it }) { filter ->
                         val isSelected = selectedFilter == filter
-                        FilterChip(
-                            selected = isSelected,
-                            onClick = { selectedFilter = filter },
-                            label = { Text(filter, style = MaterialTheme.typography.titleSmall) },
-                            shape = MaterialTheme.shapes.small,
-                            colors = FilterChipDefaults.filterChipColors(
-                                selectedContainerColor = MaterialTheme.colorScheme.primary,
-                                selectedLabelColor = MaterialTheme.colorScheme.onPrimary,
-                                containerColor = MaterialTheme.colorScheme.surface,
-                                labelColor = MaterialTheme.colorScheme.onSurface
-                            ),
-                            border = BorderStroke(
-                                1.dp,
-                                if (isSelected) MaterialTheme.colorScheme.primary
-                                else MaterialTheme.colorScheme.outlineVariant
-                            ),
-                            modifier = Modifier.testTag("goal_filter_${filter.lowercase()}")
-                        )
+                        Box(modifier = Modifier.animateItem()) {
+                            FilterChip(
+                                selected = isSelected,
+                                onClick = { selectedFilter = filter },
+                                label = { Text(filter, style = MaterialTheme.typography.titleSmall) },
+                                shape = MaterialTheme.shapes.small,
+                                colors = FilterChipDefaults.filterChipColors(
+                                    selectedContainerColor = MaterialTheme.colorScheme.primary,
+                                    selectedLabelColor = MaterialTheme.colorScheme.onPrimary,
+                                    containerColor = MaterialTheme.colorScheme.surface,
+                                    labelColor = MaterialTheme.colorScheme.onSurface
+                                ),
+                                border = BorderStroke(
+                                    1.dp,
+                                    if (isSelected) MaterialTheme.colorScheme.primary
+                                    else MaterialTheme.colorScheme.outlineVariant
+                                ),
+                                modifier = Modifier.testTag("goal_filter_${filter.lowercase()}")
+                            )
+                        }
                     }
                 }
             }
@@ -222,10 +226,12 @@ fun GoalsScreen(
                         }
                     } else {
                         items(filteredGoals, key = { it.id }) { goal ->
-                            GoalOverviewCard(
-                                goal = goal,
-                                onClick = { onOpenGoal(goal.id) }
-                            )
+                            Box(modifier = Modifier.animateItem()) {
+                                GoalOverviewCard(
+                                    goal = goal,
+                                    onClick = { onOpenGoal(goal.id) }
+                                )
+                            }
                         }
                     }
                 }

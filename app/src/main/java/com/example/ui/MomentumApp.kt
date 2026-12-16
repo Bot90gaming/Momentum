@@ -1,5 +1,12 @@
 package com.example.ui
 
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideOutHorizontally
+import androidx.compose.animation.togetherWith
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Row
@@ -66,6 +73,7 @@ import com.example.ui.screens.GoalsScreen
 import com.example.ui.screens.LeaderboardScreen
 import com.example.ui.screens.OnboardingScreen
 import com.example.ui.screens.ProfileScreen
+import com.example.ui.screens.SettingsScreen
 import com.example.ui.screens.TodayScreen
 import com.example.ui.theme.MomentumTheme
 import com.example.viewmodel.MomentumViewModel
@@ -87,6 +95,13 @@ private enum class MainTab(
     PROFILE("Profile", Icons.Filled.Person, Icons.Outlined.Person, "nav_profile")
 }
 
+private sealed interface AppDestination {
+    data object Home : AppDestination
+    data object CreateGoal : AppDestination
+    data object Settings : AppDestination
+    data class GoalDetail(val goalId: String) : AppDestination
+}
+
 @Composable
 fun MomentumAppRoot(
     auth: FirebaseAuth = Firebase.auth
@@ -94,19 +109,27 @@ fun MomentumAppRoot(
     val currentUser by auth.authStateFlow().collectAsStateWithLifecycle(initialValue = auth.currentUser)
     val user = currentUser
 
-    if (user == null) {
-        MomentumTheme(darkTheme = false) {
-            Surface(
-                modifier = Modifier.fillMaxSize(),
-                color = MaterialTheme.colorScheme.background
-            ) {
-                AuthScreen(onAuthSuccess = {})
+    AnimatedContent(
+        targetState = user,
+        transitionSpec = {
+            (fadeIn(tween(220)) + slideInHorizontally { it / 18 }) togetherWith
+                (fadeOut(tween(160)) + slideOutHorizontally { -it / 18 })
+        },
+        label = "authentication_state"
+    ) { targetUser ->
+        if (targetUser == null) {
+            MomentumTheme(darkTheme = false) {
+                Surface(
+                    modifier = Modifier.fillMaxSize(),
+                    color = MaterialTheme.colorScheme.background
+                ) {
+                    AuthScreen(onAuthSuccess = {})
+                }
             }
-        }
-    } else {
-        // Key composition & ViewModel by uid so signing out or switching accounts cleanly tears down listeners
-        key(user.uid) {
-            MomentumAuthenticatedFlow(user = user)
+        } else {
+            key(targetUser.uid) {
+                MomentumAuthenticatedFlow(user = targetUser)
+            }
         }
     }
 }
@@ -207,51 +230,78 @@ private fun MomentumAuthenticatedFlow(
                     } else {
                         var selectedTab by rememberSaveable { mutableStateOf(MainTab.TODAY) }
                         var showCreateGoal by rememberSaveable { mutableStateOf(false) }
+                        var showSettings by rememberSaveable { mutableStateOf(false) }
                         var activeGoalId by rememberSaveable { mutableStateOf<String?>(null) }
 
                         val goalsList = (goalsState as? UiState.Success)?.data ?: emptyList()
                         val selectedGoal = activeGoalId?.let { id ->
                             goalsList.firstOrNull { it.id == id }
                         }
+                        val destination = when {
+                            showCreateGoal -> AppDestination.CreateGoal
+                            selectedGoal != null -> AppDestination.GoalDetail(selectedGoal.id)
+                            showSettings -> AppDestination.Settings
+                            else -> AppDestination.Home
+                        }
 
-                        if (showCreateGoal) {
-                            CreateGoalScreen(
-                                userInterests = profile.interests,
-                                aiBreakdownState = aiBreakdownState,
-                                isSaving = isSaving,
-                                onRequestAiBreakdown = viewModel::requestGoalBreakdown,
-                                onClearAiState = viewModel::clearAiBreakdownState,
-                                onSaveGoal = { title, desc, interest, steps ->
-                                    viewModel.createGoal(
-                                        title = title,
-                                        description = desc,
-                                        interest = interest,
-                                        targetDate = null,
-                                        steps = steps,
-                                        onCreated = { createdId ->
-                                            showCreateGoal = false
-                                            activeGoalId = createdId
-                                            selectedTab = MainTab.GOALS
-                                        }
-                                    )
-                                },
-                                onBack = { showCreateGoal = false }
-                            )
-                        } else if (selectedGoal != null) {
-                            GoalDetailScreen(
-                                goal = selectedGoal,
-                                splittingStepId = splittingStepId,
-                                onToggleStep = { stepId -> viewModel.toggleStep(selectedGoal, stepId) },
-                                onUpdateSteps = { steps -> viewModel.updateGoalSteps(selectedGoal, steps) },
-                                onSplitStepWithAi = { step -> viewModel.splitStepWithAi(selectedGoal, step) },
-                                onDeleteGoal = {
-                                    viewModel.deleteGoal(selectedGoal.id) {
-                                        activeGoalId = null
+                        AnimatedContent(
+                            targetState = destination,
+                            transitionSpec = {
+                                (fadeIn(tween(220)) + slideInHorizontally { it / 18 }) togetherWith
+                                    (fadeOut(tween(160)) + slideOutHorizontally { -it / 18 })
+                            },
+                            label = "app_destination"
+                        ) { targetDestination ->
+                            when (targetDestination) {
+                                AppDestination.CreateGoal -> CreateGoalScreen(
+                                    userInterests = profile.interests,
+                                    aiBreakdownState = aiBreakdownState,
+                                    isSaving = isSaving,
+                                    onRequestAiBreakdown = viewModel::requestGoalBreakdown,
+                                    onClearAiState = viewModel::clearAiBreakdownState,
+                                    onSaveGoal = { title, desc, interest, steps ->
+                                        viewModel.createGoal(
+                                            title = title,
+                                            description = desc,
+                                            interest = interest,
+                                            targetDate = null,
+                                            steps = steps,
+                                            onCreated = { createdId ->
+                                                showCreateGoal = false
+                                                activeGoalId = createdId
+                                                selectedTab = MainTab.GOALS
+                                            }
+                                        )
+                                    },
+                                    onBack = { showCreateGoal = false }
+                                )
+                                AppDestination.Settings -> SettingsScreen(
+                                    profile = profile,
+                                    onToggleDarkMode = viewModel::toggleDarkMode,
+                                    onSignOut = {
+                                        signOutFromMomentum(credentialManager, scope)
+                                    },
+                                    onBack = { showSettings = false }
+                                )
+                                is AppDestination.GoalDetail -> {
+                                    val goal = goalsList.firstOrNull { it.id == targetDestination.goalId }
+                                    if (goal != null) {
+                                        GoalDetailScreen(
+                                            goal = goal,
+                                            splittingStepId = splittingStepId,
+                                            onToggleStep = { stepId -> viewModel.toggleStep(goal, stepId) },
+                                            onUpdateSteps = { steps -> viewModel.updateGoalSteps(goal, steps) },
+                                            onSplitStepWithAi = { step -> viewModel.splitStepWithAi(goal, step) },
+                                            onDeleteGoal = {
+                                                viewModel.deleteGoal(goal.id) {
+                                                    activeGoalId = null
+                                                }
+                                            },
+                                            onBack = { activeGoalId = null }
+                                        )
                                     }
-                                },
-                                onBack = { activeGoalId = null }
-                            )
-                        } else {
+                                }
+                                AppDestination.Home -> {
                             BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
                                 val useNavRail = maxWidth >= 600.dp
 
@@ -327,7 +377,15 @@ private fun MomentumAuthenticatedFlow(
                                         }
 
                                         Box(modifier = Modifier.weight(1f).fillMaxHeight()) {
-                                            when (selectedTab) {
+                                            AnimatedContent(
+                                                targetState = selectedTab,
+                                                transitionSpec = {
+                                                    (fadeIn(tween(180)) + slideInHorizontally { it / 24 }) togetherWith
+                                                        (fadeOut(tween(140)) + slideOutHorizontally { -it / 24 })
+                                                },
+                                                label = "main_tab"
+                                            ) { targetTab ->
+                                            when (targetTab) {
                                                 MainTab.TODAY -> TodayScreen(
                                                     profile = profile,
                                                     goalsState = goalsState,
@@ -357,14 +415,14 @@ private fun MomentumAuthenticatedFlow(
                                                     profile = profile,
                                                     isSaving = isSaving,
                                                     onUpdateInterests = viewModel::updateInterests,
-                                                    onToggleDarkMode = viewModel::toggleDarkMode,
-                                                    onSignOut = {
-                                                        signOutFromMomentum(credentialManager, scope)
-                                                    }
+                                                    onOpenSettings = { showSettings = true }
                                                 )
+                                            }
                                             }
                                         }
                                     }
+                                }
+                            }
                                 }
                             }
                         }

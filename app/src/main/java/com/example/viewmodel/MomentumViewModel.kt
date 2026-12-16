@@ -15,6 +15,7 @@ import com.example.data.UiState
 import com.example.data.UserProfile
 import com.google.firebase.firestore.FirebaseFirestoreException
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharedFlow
@@ -26,6 +27,7 @@ import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
+import java.util.Calendar
 
 class MomentumViewModel(
     private val repository: MomentumRepository,
@@ -95,6 +97,26 @@ class MomentumViewModel(
     val snackbarEvents: SharedFlow<String> = _snackbarEvents.asSharedFlow()
 
     private var autoRequestedTodaySuggestions = false
+
+    init {
+        viewModelScope.launch {
+            while (true) {
+                repository.expireMissedStreak().onFailure { error ->
+                    emitToast(error.localizedMessage ?: "Could not refresh your daily streak.")
+                }
+
+                val now = Calendar.getInstance()
+                val nextMidnight = (now.clone() as Calendar).apply {
+                    add(Calendar.DAY_OF_YEAR, 1)
+                    set(Calendar.HOUR_OF_DAY, 0)
+                    set(Calendar.MINUTE, 0)
+                    set(Calendar.SECOND, 0)
+                    set(Calendar.MILLISECOND, 0)
+                }
+                delay((nextMidnight.timeInMillis - now.timeInMillis).coerceAtLeast(1_000L))
+            }
+        }
+    }
 
     private fun unwrapFlowError(error: Throwable, fallback: String): UiState.Error {
         val firestoreError = generateSequence(error) { it.cause }

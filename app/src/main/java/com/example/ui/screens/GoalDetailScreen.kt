@@ -1,7 +1,14 @@
 package com.example.ui.screens
 
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.togetherWith
+import androidx.compose.animation.core.tween
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -62,7 +69,7 @@ import com.example.ui.components.InvertedHeroCard
 import com.example.ui.components.MetricPill
 import com.example.ui.components.MomentumProgressRing
 
-@OptIn(ExperimentalMaterial3Api::class)
+@OptIn(ExperimentalFoundationApi::class, ExperimentalMaterial3Api::class)
 @Composable
 fun GoalDetailScreen(
     goal: GoalPlan,
@@ -205,8 +212,26 @@ fun GoalDetailScreen(
 
                 items(goal.steps, key = { it.stepId }) { step ->
                     val isSplitting = splittingStepId == step.stepId
-                    ArchitecturalCard(modifier = Modifier.fillMaxWidth()) {
-                        Row(
+                    ArchitecturalCard(modifier = Modifier.fillMaxWidth().animateItem()) {
+                    val stepIconTint by animateColorAsState(
+                        targetValue = if (step.completed) {
+                            MaterialTheme.colorScheme.primary
+                        } else {
+                            MaterialTheme.colorScheme.onSurfaceVariant
+                        },
+                        animationSpec = tween(180),
+                        label = "step_icon_tint"
+                    )
+                    val stepTextColor by animateColorAsState(
+                        targetValue = if (step.completed) {
+                            MaterialTheme.colorScheme.onSurfaceVariant
+                        } else {
+                            MaterialTheme.colorScheme.onSurface
+                        },
+                        animationSpec = tween(180),
+                        label = "step_text_color"
+                    )
+                    Row(
                             verticalAlignment = Alignment.Top,
                             horizontalArrangement = Arrangement.spacedBy(10.dp),
                             modifier = Modifier.fillMaxWidth()
@@ -218,12 +243,24 @@ fun GoalDetailScreen(
                                     .testTag("detail_step_toggle_${step.stepId}"),
                                 contentAlignment = Alignment.Center
                             ) {
-                                Icon(
-                                    imageVector = if (step.completed) Icons.Rounded.CheckCircle else Icons.Rounded.RadioButtonUnchecked,
-                                    contentDescription = if (step.completed) "Mark incomplete" else "Complete step",
-                                    tint = if (step.completed) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
-                                    modifier = Modifier.size(26.dp)
-                                )
+                                AnimatedContent(
+                                    targetState = step.completed,
+                                    transitionSpec = {
+                                        fadeIn(tween(140)) togetherWith fadeOut(tween(100))
+                                    },
+                                    label = "step_completion_icon"
+                                ) { completed ->
+                                    Icon(
+                                        imageVector = if (completed) {
+                                            Icons.Rounded.CheckCircle
+                                        } else {
+                                            Icons.Rounded.RadioButtonUnchecked
+                                        },
+                                        contentDescription = if (completed) "Mark incomplete" else "Complete step",
+                                        tint = stepIconTint,
+                                        modifier = Modifier.size(26.dp)
+                                    )
+                                }
                             }
 
                             Column(modifier = Modifier.weight(1f)) {
@@ -232,11 +269,7 @@ fun GoalDetailScreen(
                                     style = MaterialTheme.typography.titleMedium.copy(
                                         textDecoration = if (step.completed) TextDecoration.LineThrough else TextDecoration.None
                                     ),
-                                    color = if (step.completed) {
-                                        MaterialTheme.colorScheme.onSurfaceVariant
-                                    } else {
-                                        MaterialTheme.colorScheme.onSurface
-                                    }
+                                    color = stepTextColor
                                 )
                                 Spacer(modifier = Modifier.height(6.dp))
                                 Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {

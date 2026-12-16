@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
@@ -74,6 +75,7 @@ private data class PriorityStepItem(
 )
 
 @Composable
+@OptIn(ExperimentalFoundationApi::class)
 fun TodayScreen(
     profile: UserProfile,
     goalsState: UiState<List<GoalPlan>>,
@@ -329,13 +331,15 @@ fun TodayScreen(
                 }
             } else {
                 items(activeSuggestions, key = { "sug_${it.suggestionId}" }) { suggestion ->
-                    DailySuggestionCard(
-                        suggestion = suggestion,
-                        hasActiveGoals = activeGoals.isNotEmpty(),
-                        onStartGoal = { onAcceptSuggestionAsGoal(suggestion) },
-                        onAttachToGoal = { suggestionToAttach = suggestion },
-                        onDismiss = { onDismissSuggestion(suggestion.suggestionId) }
-                    )
+                    Box(modifier = Modifier.animateItem()) {
+                        DailySuggestionCard(
+                            suggestion = suggestion,
+                            hasActiveGoals = activeGoals.isNotEmpty(),
+                            onStartGoal = { onAcceptSuggestionAsGoal(suggestion) },
+                            onAttachToGoal = { suggestionToAttach = suggestion },
+                            onDismiss = { onDismissSuggestion(suggestion.suggestionId) }
+                        )
+                    }
                 }
             }
 
@@ -416,12 +420,14 @@ fun TodayScreen(
                             items = prioritySteps,
                             key = { "step_${it.goal.id}_${it.step.stepId}" }
                         ) { item ->
-                            PriorityStepCard(
-                                goal = item.goal,
-                                step = item.step,
-                                onToggle = { onToggleStep(item.goal, item.step.stepId) },
-                                onOpenGoal = { onOpenGoal(item.goal.id) }
-                            )
+                            Box(modifier = Modifier.animateItem()) {
+                                PriorityStepCard(
+                                    goal = item.goal,
+                                    step = item.step,
+                                    onToggle = { onToggleStep(item.goal, item.step.stepId) },
+                                    onOpenGoal = { onOpenGoal(item.goal.id) }
+                                )
+                            }
                         }
                     }
                 }

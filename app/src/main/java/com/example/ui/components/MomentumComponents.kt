@@ -7,6 +7,7 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -68,7 +69,9 @@ fun ArchitecturalCard(
             elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
         ) {
             Column(
-                modifier = Modifier.padding(16.dp),
+                modifier = Modifier
+                    .animateContentSize()
+                    .padding(16.dp),
                 content = content
             )
         }
@@ -81,7 +84,9 @@ fun ArchitecturalCard(
             elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
         ) {
             Column(
-                modifier = Modifier.padding(16.dp),
+                modifier = Modifier
+                    .animateContentSize()
+                    .padding(16.dp),
                 content = content
             )
         }
@@ -104,6 +109,7 @@ fun InvertedHeroCard(
     ) {
         Column(
             modifier = Modifier
+                .animateContentSize()
                 .fillMaxWidth()
                 .drawBehind {
                     val step = 28.dp.toPx()

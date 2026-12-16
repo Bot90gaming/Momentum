@@ -42,4 +42,9 @@
     <string name="profile_interests_title">My Interests</string>
     <string name="profile_appearance_title">Appearance</string>
     <string name="profile_dark_mode">Monochrome Dark Mode</string>
+    <string name="action_settings">Settings</string>
+    <string name="settings_title">Settings</string>
+    <string name="settings_streak_title">Daily streaks</string>
+    <string name="settings_streak_description">Complete at least one goal step each calendar day to keep your streak. Miss a full day and it resets; completing a step after a missed day starts a new streak.</string>
+    <string name="settings_theme_description">Invert the architectural neutral palette</string>
 </resources>

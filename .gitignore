@@ -15,9 +15,29 @@
 .cxx
 local.properties
 .env
+.env.*
+!.env.example
+!.env.template
+!.env.sample
+*.env
+!*.env.example
+!*.env.template
+!*.env.sample
+.envrc
+.direnv/
 debug.keystore
 *-debug.log
 debug-token
+credentials.json
+service-account*.json
+service_account*.json
+*service-account*.json
+*service_account*.json
+*.pem
+*.p12
+*.pfx
+*.key
+/context.md
 
 # Agent scaffolding & local state (never commit)
 .agent/
