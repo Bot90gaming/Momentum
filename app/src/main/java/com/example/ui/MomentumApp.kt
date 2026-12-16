@@ -261,7 +261,7 @@ private fun NavigationTabIcon(
         label = "navigation_icon_color"
     )
     val iconOffset by animateDpAsState(
-        targetValue = if (selected) (-36).dp else 0.dp,
+        targetValue = if (selected) (-42).dp else 0.dp,
         animationSpec = tween(220, easing = NavigationEaseOut),
         label = "navigation_icon_position"
     )
